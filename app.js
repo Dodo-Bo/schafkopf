@@ -1,0 +1,270 @@
+import * as L from './logic.js';
+
+const KEY = 'schafkopf-v1';
+const COLORS = ['#4ea8ff', '#ffb02e', '#c77dff', '#2ee6c5', '#ff6b9a', '#a3e635'];
+const $app = document.getElementById('app');
+
+let S = load();
+let view = 'home', draft = null, editId = null, shown = null;
+
+function load() {
+  const raw = localStorage.getItem(KEY);
+  try { if (raw) return JSON.parse(raw); } catch { localStorage.setItem(KEY + '-kaputt', raw); } // Daten nicht stillschweigend überschreiben
+  return { games: structuredClone(L.DEFAULT_GAMES), schneider: { on: false, zuschlag: 10 }, evenings: [], current: null };
+}
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const cur = () => S.evenings.find(e => e.id === S.current);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const cls = c => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
+const dot = i => `<i class="dot" style="background:${COLORS[i]}"></i>`;
+const euroIn = c => (c / 100).toFixed(2).replace('.', ',');
+
+function render() {
+  $app.innerHTML = ({ home, newEvening, entry, settings, history })[view]();
+  if (shown !== view) scrollTo(0, 0); // nur beim Screenwechsel nach oben
+  shown = view;
+}
+
+// ---------- Views ----------
+
+function home() {
+  const ev = cur();
+  if (!ev) return `
+    <header><h1>Schafkopf-Schreiber</h1>${navBtns()}</header>
+    <div class="empty"><p>Noch kein Abend offen.</p>
+    <button class="big primary" data-act="newEvening">Neuen Abend starten</button></div>`;
+
+  const bal = L.balances(ev), n = ev.players.length, dealer = L.dealerOf(ev, ev.games.length);
+  const out = L.activePlayers(n, dealer).length < n ? ev.players.filter((_, i) => !L.activePlayers(n, dealer).includes(i)) : [];
+  return `
+    <header><h1>${new Date(ev.date).toLocaleDateString('de-DE')}</h1>${navBtns()}</header>
+    <section class="balances n${n}">
+      ${ev.players.map((p, i) => `<div class="bal">
+        <div class="name">${dot(i)}${esc(p)}${i === dealer ? ' <span class="badge">gibt</span>' : ''}</div>
+        <div class="amt ${cls(bal[i])}">${L.fmt(bal[i])}</div></div>`).join('')}
+    </section>
+    ${out.length ? `<p class="hint">Setzt aus: ${out.map(esc).join(', ')}</p>` : ''}
+    <button class="big primary" data-act="newGame">＋ Spiel eintragen</button>
+    ${ev.games.length ? `<button class="ghost" data-act="undo">↶ Letztes Spiel rückgängig</button>` : ''}
+    ${ev.games.length ? `
+      <h2>Endabrechnung</h2>${settlement(ev, bal)}
+      <h2>Verlauf</h2>${chart(ev)}
+      <h2>Spiele (${ev.games.length})</h2>${gameList(ev)}
+      <h2>Statistik</h2>${stats(ev)}` : ''}`;
+}
+
+const navBtns = () => `<nav>
+  <button class="icon" data-act="go" data-v="history" aria-label="Abende">☰</button>
+  <button class="icon" data-act="go" data-v="settings" aria-label="Einstellungen">⚙︎</button></nav>`;
+
+function describe(ev, g) {
+  const P = i => esc(ev.players[i]);
+  const who = g.type === 'team' ? `${P(g.a)} + ${P(g.b)}` : P(g.a);
+  const res = g.type === 'ramsch' ? 'verliert' : g.won ? 'gewonnen' : 'verloren';
+  const x = [g.klopfer && `${g.klopfer}× geklopft`, g.kontra && 'Kontra', g.kontra && g.re && 'Re',
+    g.schwarz ? 'schwarz' : g.schneider && 'Schneider'].filter(Boolean).join(', ');
+  return `<b>${esc(g.name)}</b> · ${who} ${res}${x ? ` <small>(${x})</small>` : ''}`;
+}
+
+function gameList(ev) {
+  return `<ul class="games">${ev.games.map((g, k) => {
+    const d = L.settle(g, ev.players.length);
+    return `<li data-act="edit" data-v="${g.id}"><div class="gtitle"><span class="num">${k + 1}</span>${describe(ev, g)}</div>
+      <div class="deltas">${d.map((v, i) => `<span class="${cls(v)}">${dot(i)}${v ? L.fmt(v) : '–'}</span>`).join('')}</div></li>`;
+  }).reverse().join('')}</ul>`;
+}
+
+function chart(ev) {
+  const rows = L.timeline(ev), W = 340, H = 160, pad = 6;
+  const all = rows.flat(), max = Math.max(1, ...all), min = Math.min(-1, ...all);
+  const x = k => pad + (k / Math.max(1, rows.length - 1)) * (W - 2 * pad);
+  const y = v => pad + ((max - v) / (max - min)) * (H - 2 * pad);
+  const lines = ev.players.map((_, i) =>
+    `<polyline fill="none" stroke="${COLORS[i]}" stroke-width="2.5" stroke-linejoin="round" points="${rows.map((r, k) => `${x(k).toFixed(1)},${y(r[i]).toFixed(1)}`).join(' ')}"/>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kontostand-Verlauf">
+    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#555" stroke-dasharray="4 4"/>${lines}</svg>`;
+}
+
+function stats(ev) {
+  const byName = {};
+  const p = ev.players.map(() => ({ ruf: [0, 0], solo: [0, 0], ramsch: 0 }));
+  for (const g of ev.games) {
+    byName[g.name] = (byName[g.name] || 0) + 1;
+    if (g.type === 'ramsch') p[g.a].ramsch++;
+    else { const s = p[g.a][g.type === 'team' ? 'ruf' : 'solo']; s[1]++; if (g.won) s[0]++; }
+  }
+  return `<p class="hint">${Object.entries(byName).map(([k, v]) => `${esc(k)}: ${v}`).join(' · ')}</p>
+    <table class="stats"><tr><th></th><th>Rufspiele<br><small>gew./gesp.</small></th><th>Soli<br><small>gew./gesp.</small></th><th>Ramsch<br><small>verloren</small></th></tr>
+    ${ev.players.map((n, i) => `<tr><td>${dot(i)}${esc(n)}</td><td>${p[i].ruf.join('/')}</td><td>${p[i].solo.join('/')}</td><td>${p[i].ramsch}</td></tr>`).join('')}</table>`;
+}
+
+function settlement(ev, bal) {
+  const t = L.transfers(bal);
+  return t.length ? `<ul class="transfers">${t.map(({ from, to, amount }) =>
+    `<li>${dot(from)}${esc(ev.players[from])} <span class="arrow">→</span> ${dot(to)}${esc(ev.players[to])} <b>${L.fmt(amount, false)}</b></li>`).join('')}</ul>`
+    : '<p class="hint">Alle sind ausgeglichen.</p>';
+}
+
+function newEvening() {
+  const last = S.evenings.at(-1)?.players || [];
+  return `<header><button class="icon" data-act="go" data-v="home" aria-label="Zurück">‹</button><h1>Neuer Abend</h1></header>
+    <p class="hint">Namen in Sitzordnung. Spieler 1 gibt zuerst. 5./6. Spieler optional (Geber setzt aus).</p>
+    ${[0, 1, 2, 3, 4, 5].map(i => `<label class="field">${dot(i)}<input class="pname" placeholder="Spieler ${i + 1}${i > 3 ? ' (optional)' : ''}" value="${esc(last[i] || '')}" autocomplete="off"></label>`).join('')}
+    <button class="big primary" data-act="startEvening">Los geht's</button>`;
+}
+
+function entry() {
+  const ev = cur(), d = draft, n = ev.players.length;
+  const g = d.type;
+  const pick = (i, lbl) => `<button class="chip ${lbl ? 'on' : ''}" data-act="pick" data-v="${i}">${dot(i)}${esc(ev.players[i])}${lbl ? `<small>${lbl}</small>` : ''}</button>`;
+  const ready = g && d.a != null && (g !== 'team' || d.b != null) && (g === 'ramsch' || d.won != null);
+  const who = g === 'team' ? 'Spieler & Partner' : g === 'ramsch' ? 'Verlierer (meiste Augen)' : 'Alleinspieler';
+  const games = S.games.filter(x => x.active);
+  if (editId && !games.some(x => x.id === d.gameId)) games.push({ id: d.gameId, name: d.name }); // gelöschte Spielart beim Bearbeiten
+  return `<header><button class="icon" data-act="go" data-v="home" aria-label="Abbrechen">‹</button><h1>${editId ? 'Spiel bearbeiten' : 'Spiel eintragen'}</h1></header>
+    <div class="grid">${games.map(x => `<button class="chip ${d.gameId === x.id ? 'on' : ''}" data-act="game" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+    ${g ? `<h3>${who}</h3><div class="grid">${d.active.map(i => pick(i, i === d.a ? (g === 'team' ? 'Spieler' : g === 'ramsch' ? 'Verlierer' : 'Allein') : i === d.b && g === 'team' ? 'Partner' : '')).join('')}</div>
+      ${n > 4 ? `<p class="hint">Setzt aus: ${ev.players.filter((_, i) => !d.active.includes(i)).map(esc).join(', ')}</p>` : ''}` : ''}
+    ${g && g !== 'ramsch' ? `<h3>Ergebnis</h3><div class="grid two">
+      <button class="chip win ${d.won === true ? 'on' : ''}" data-act="won" data-v="1">Gewonnen</button>
+      <button class="chip lose ${d.won === false ? 'on' : ''}" data-act="won" data-v="0">Verloren</button></div>` : ''}
+    ${g ? `<h3>Verdoppler</h3><div class="grid three">
+      <div class="stepper"><button data-act="klopf" data-v="-1" aria-label="weniger Klopfer">−</button><span>${d.klopfer}× Klopfen</span><button data-act="klopf" data-v="1" aria-label="mehr Klopfer">＋</button></div>
+      <button class="chip ${d.kontra ? 'on' : ''}" data-act="toggle" data-v="kontra">Kontra</button>
+      <button class="chip ${d.re ? 'on' : ''}" data-act="toggle" data-v="re" ${d.kontra ? '' : 'disabled'}>Re</button></div>
+      ${S.schneider.on && g !== 'ramsch' ? `<div class="grid two">
+        <button class="chip ${d.schneider ? 'on' : ''}" data-act="toggle" data-v="schneider">Schneider</button>
+        <button class="chip ${d.schwarz ? 'on' : ''}" data-act="toggle" data-v="schwarz">Schwarz</button></div>` : ''}` : ''}
+    ${ready ? `<div class="preview">${L.settle(d, n).map((v, i) => `<div>${dot(i)}${esc(ev.players[i])}<b class="${cls(v)}">${v ? L.fmt(v) : '–'}</b></div>`).join('')}</div>` : ''}
+    <button class="big primary" data-act="saveGame" ${ready ? '' : 'disabled'}>Speichern</button>
+    ${editId ? '<button class="ghost danger" data-act="delGame">Spiel löschen</button>' : ''}`;
+}
+
+function settings() {
+  return `<header><button class="icon" data-act="go" data-v="home" aria-label="Zurück">‹</button><h1>Einstellungen</h1></header>
+    <h2>Spielarten</h2>
+    ${S.games.map((x, k) => `<div class="gamecfg ${x.active ? '' : 'off'}">
+      <input data-set="name" data-v="${x.id}" value="${esc(x.name)}" aria-label="Name">
+      <select data-set="type" data-v="${x.id}" aria-label="Typ">${Object.entries(L.TYPES).map(([t, l]) => `<option value="${t}" ${x.type === t ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <label class="euro"><input data-set="tarif" data-v="${x.id}" value="${euroIn(x.tarif)}" inputmode="decimal" aria-label="Tarif in Euro"> €</label>
+      <div class="row">
+        <label><input type="checkbox" data-set="active" data-v="${x.id}" ${x.active ? 'checked' : ''}> aktiv</label>
+        <button class="icon sm" data-act="move" data-v="${k}" data-d="-1" ${k ? '' : 'disabled'} aria-label="nach oben">↑</button>
+        <button class="icon sm" data-act="move" data-v="${k}" data-d="1" ${k < S.games.length - 1 ? '' : 'disabled'} aria-label="nach unten">↓</button>
+        <button class="icon sm danger" data-act="delType" data-v="${x.id}" aria-label="löschen">🗑</button>
+      </div></div>`).join('')}
+    <button class="ghost" data-act="addType">＋ Eigenes Spiel hinzufügen</button>
+    <h2>Schneider / Schwarz</h2>
+    <label class="field"><input type="checkbox" data-set="schneiderOn" ${S.schneider.on ? 'checked' : ''}> Schneider/Schwarz zählen</label>
+    <label class="field">Zuschlag <input data-set="zuschlag" value="${euroIn(S.schneider.zuschlag)}" inputmode="decimal" class="short"> € <small>(Schwarz = 2×)</small></label>
+    <p class="hint">Tarifänderungen gelten nur für neue Spiele. Daten liegen nur auf diesem Gerät.</p>`;
+}
+
+function history() {
+  const list = [...S.evenings].reverse();
+  return `<header><button class="icon" data-act="go" data-v="home" aria-label="Zurück">‹</button><h1>Abende</h1></header>
+    <button class="big primary" data-act="newEvening">Neuen Abend starten</button>
+    ${list.length ? '' : '<p class="hint">Noch keine Abende.</p>'}
+    <ul class="evenings">${list.map(ev => {
+      const bal = L.balances(ev);
+      return `<li class="${ev.id === S.current ? 'current' : ''}">
+        <div class="gtitle"><b>${new Date(ev.date).toLocaleDateString('de-DE')}</b> · ${ev.games.length} Spiele</div>
+        <div class="deltas">${ev.players.map((p, i) => `<span class="${cls(bal[i])}">${esc(p)} ${L.fmt(bal[i])}</span>`).join('')}</div>
+        <div class="row"><button class="chip" data-act="open" data-v="${ev.id}">Öffnen</button>
+        <button class="chip danger" data-act="delEvening" data-v="${ev.id}">Löschen</button></div></li>`;
+    }).join('')}</ul>`;
+}
+
+// ---------- Actions ----------
+
+function startDraft(g) {
+  const ev = cur(), k = g ? ev.games.findIndex(x => x.id === g.id) : ev.games.length;
+  const dealer = L.dealerOf(ev, k);
+  draft = g ? structuredClone(g) : { active: L.activePlayers(ev.players.length, dealer), a: null, b: null, won: null, klopfer: 0, kontra: false, re: false, schneider: false, schwarz: false };
+  editId = g?.id || null;
+  view = 'entry';
+}
+
+const acts = {
+  go: v => (view = v),
+  newEvening: () => (view = 'newEvening'),
+  startEvening() {
+    const players = [...document.querySelectorAll('.pname')].map(i => i.value.trim()).filter(Boolean);
+    if (players.length < 4) return alert('Mindestens 4 Spieler eintragen.');
+    const ev = { id: uid(), date: Date.now(), players, games: [] };
+    S.evenings.push(ev); S.current = ev.id; view = 'home';
+  },
+  newGame: () => startDraft(),
+  edit: v => startDraft(cur().games.find(g => g.id === v)),
+  undo() { if (confirm('Letztes Spiel löschen?')) cur().games.pop(); },
+  game(v) {
+    const x = S.games.find(g => g.id === v);
+    if (!x) return;
+    if (draft.type && draft.type !== x.type) Object.assign(draft, { a: null, b: null });
+    Object.assign(draft, { gameId: x.id, name: x.name, type: x.type, tarif: x.tarif, zuschlag: S.schneider.zuschlag });
+    if (x.type === 'ramsch') draft.won = null;
+  },
+  pick(v) {
+    const i = +v, d = draft;
+    if (d.type !== 'team') { d.a = d.a === i ? null : i; return; }
+    if (d.a === i) [d.a, d.b] = [d.b, null];
+    else if (d.b === i) d.b = null;
+    else if (d.a == null) d.a = i;
+    else d.b = i;
+  },
+  won: v => (draft.won = v === '1'),
+  klopf: v => (draft.klopfer = Math.max(0, Math.min(draft.active.length, draft.klopfer + +v))),
+  toggle(v) {
+    draft[v] = !draft[v];
+    if (!draft.kontra) draft.re = false;
+    if (v === 'schwarz' && draft.schwarz) draft.schneider = true;
+    if (!draft.schneider) draft.schwarz = false;
+  },
+  saveGame() {
+    const ev = cur();
+    L.settle(draft, ev.players.length); // wirft, falls nicht nullsummig
+    if (editId) ev.games[ev.games.findIndex(g => g.id === editId)] = draft;
+    else ev.games.push({ ...draft, id: uid() });
+    view = 'home';
+  },
+  delGame() {
+    if (!confirm('Dieses Spiel löschen?')) return;
+    const ev = cur(); ev.games = ev.games.filter(g => g.id !== editId); view = 'home';
+  },
+  move(v, el) {
+    const k = +v, j = k + +el.dataset.d;
+    [S.games[k], S.games[j]] = [S.games[j], S.games[k]];
+  },
+  delType(v) { if (confirm('Spielart löschen? Bereits eingetragene Spiele bleiben erhalten.')) S.games = S.games.filter(g => g.id !== v); },
+  addType: () => S.games.push({ id: uid(), name: 'Neues Spiel', type: 'solo', tarif: 50, active: true }),
+  open(v) { S.current = v; view = 'home'; },
+  delEvening(v) {
+    if (!confirm('Abend endgültig löschen?')) return;
+    S.evenings = S.evenings.filter(e => e.id !== v);
+    if (S.current === v) S.current = null;
+  },
+};
+
+$app.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t || t.disabled) return;
+  acts[t.dataset.act](t.dataset.v, t);
+  save(); render();
+});
+
+$app.addEventListener('change', e => {
+  const t = e.target, k = t.dataset.set;
+  if (!k) return;
+  const g = S.games.find(x => x.id === t.dataset.v);
+  if (k === 'name') g.name = t.value.trim() || g.name;
+  if (k === 'type') g.type = t.value;
+  if (k === 'tarif') g.tarif = Math.max(0, L.parseEuro(t.value));
+  if (k === 'active') g.active = t.checked;
+  if (k === 'schneiderOn') S.schneider.on = t.checked;
+  if (k === 'zuschlag') S.schneider.zuschlag = Math.max(0, L.parseEuro(t.value));
+  save(); render();
+});
+
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

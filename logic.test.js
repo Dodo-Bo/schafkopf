@@ -1,0 +1,81 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { settle, amount, activePlayers, transfers, balances, fmt, parseEuro } from './logic.js';
+
+const base = { active: [0, 1, 2, 3], klopfer: 0, kontra: false, re: false, zuschlag: 10 };
+const ruf = { ...base, type: 'team', tarif: 10, a: 0, b: 2 };
+const solo = { ...base, type: 'solo', tarif: 50, a: 1 };
+const ramsch = { ...base, type: 'ramsch', tarif: 10, a: 3 };
+
+test('Rufspiel gewonnen/verloren', () => {
+  assert.deepEqual(settle({ ...ruf, won: true }, 4), [10, -10, 10, -10]);
+  assert.deepEqual(settle({ ...ruf, won: false }, 4), [-10, 10, -10, 10]);
+});
+
+test('Solo: 3× Tarif', () => {
+  assert.deepEqual(settle({ ...solo, won: true }, 4), [-50, 150, -50, -50]);
+  assert.deepEqual(settle({ ...solo, won: false }, 4), [50, -150, 50, 50]);
+});
+
+test('Ramsch: Verlierer zahlt jedem', () => {
+  assert.deepEqual(settle(ramsch, 4), [10, 10, 10, -30]);
+});
+
+test('Verdoppler: Klopfer ×2 je, Kontra ×2, Re nur nach Kontra', () => {
+  assert.equal(amount({ ...ruf, klopfer: 2 }), 40);
+  assert.equal(amount({ ...ruf, kontra: true }), 20);
+  assert.equal(amount({ ...ruf, kontra: true, re: true }), 40);
+  assert.equal(amount({ ...ruf, re: true }), 10);
+  assert.equal(amount({ ...solo, klopfer: 1, kontra: true, re: true }), 400);
+});
+
+test('Schneider/Schwarz-Zuschlag, nicht bei Ramsch', () => {
+  assert.equal(amount({ ...solo, schneider: true }), 60);
+  assert.equal(amount({ ...solo, schneider: true, schwarz: true }), 70);
+  assert.equal(amount({ ...solo, schneider: true, kontra: true }), 120);
+  assert.equal(amount({ ...ramsch, schneider: true }), 10);
+});
+
+test('Aussetzen bei 5/6 Spielern', () => {
+  assert.deepEqual(activePlayers(4, 2), [0, 1, 2, 3]);
+  assert.deepEqual(activePlayers(5, 2), [0, 1, 3, 4]);
+  assert.deepEqual(activePlayers(6, 4), [0, 2, 3, 5]);
+});
+
+test('Zufällige Spiele sind immer nullsummig, Aussetzer bekommen 0', () => {
+  const types = ['team', 'solo', 'ramsch'];
+  for (let k = 0; k < 5000; k++) {
+    const n = 4 + (k % 3), dealer = k % n, active = activePlayers(n, dealer);
+    const [a, b] = [active[k % 4], active[(k + 1 + (k % 3)) % 4]];
+    const e = { type: types[k % 3], tarif: 1 + (k % 97), zuschlag: k % 20, active, a, b, won: k % 2 === 0,
+      klopfer: k % 5, kontra: k % 3 === 0, re: k % 6 === 0, schneider: k % 4 === 0, schwarz: k % 8 === 0 };
+    const d = settle(e, n);
+    assert.equal(d.reduce((s, v) => s + v, 0), 0);
+    d.forEach((v, i) => !active.includes(i) && assert.equal(v, 0));
+    d.forEach(v => assert.ok(Number.isInteger(v)));
+  }
+});
+
+test('Endabrechnung gleicht alles aus', () => {
+  const bal = [120, -50, -100, 30, 0];
+  const t = transfers(bal);
+  const after = [...bal];
+  for (const { from, to, amount } of t) { after[from] += amount; after[to] -= amount; assert.ok(amount > 0); }
+  assert.deepEqual(after, [0, 0, 0, 0, 0]);
+  assert.ok(t.length <= 3);
+  assert.deepEqual(transfers([0, 0, 0, 0]), []);
+});
+
+test('balances summiert Abend', () => {
+  const ev = { players: ['A', 'B', 'C', 'D'], games: [{ ...ruf, won: true }, { ...solo, won: true }, ramsch] };
+  assert.deepEqual(balances(ev), [-30, 150, -30, -90]);
+});
+
+test('Formatierung & Eingabe', () => {
+  assert.equal(fmt(120), '+1,20 €');
+  assert.equal(fmt(-5), '−0,05 €');
+  assert.equal(fmt(0), '0,00 €');
+  assert.equal(parseEuro('0,3'), 30);
+  assert.equal(parseEuro('0.15'), 15);
+  assert.equal(parseEuro('1,1'), 110);
+});
