@@ -25,7 +25,7 @@ export function sides(e) {
     return e.won ? [pair, opp] : [opp, pair];
   }
   const rest = e.active.filter(i => i !== e.a);
-  if (e.type === 'ramsch') return [rest, [e.a]];
+  // Ramsch: a = Verlierer; bei Durchmarsch (won) gewinnt a gegen alle.
   return e.won ? [[e.a], rest] : [rest, [e.a]];
 }
 

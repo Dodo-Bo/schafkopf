@@ -21,6 +21,11 @@ test('Ramsch: Verlierer zahlt jedem', () => {
   assert.deepEqual(settle(ramsch, 4), [10, 10, 10, -30]);
 });
 
+test('Ramsch-Durchmarsch: Spieler bekommt von jedem', () => {
+  assert.deepEqual(settle({ ...ramsch, won: true }, 4), [-10, -10, -10, 30]);
+  assert.deepEqual(settle({ ...ramsch, won: true, klopfer: 1 }, 4), [-20, -20, -20, 60]);
+});
+
 test('Verdoppler: Klopfer ×2 je, Kontra ×2, Re nur nach Kontra', () => {
   assert.equal(amount({ ...ruf, klopfer: 2 }), 40);
   assert.equal(amount({ ...ruf, kontra: true }), 20);

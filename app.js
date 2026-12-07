@@ -65,7 +65,7 @@ const navBtns = () => `<nav>
 function describe(ev, g) {
   const P = i => esc(ev.players[i]);
   const who = g.type === 'team' ? `${P(g.a)} + ${P(g.b)}` : P(g.a);
-  const res = g.type === 'ramsch' ? 'verliert' : g.won ? 'gewonnen' : 'verloren';
+  const res = g.type === 'ramsch' ? (g.won ? 'Durchmarsch' : 'verliert') : g.won ? 'gewonnen' : 'verloren';
   const x = [g.klopfer && `${g.klopfer}× geklopft`, g.kontra && 'Kontra', g.kontra && g.re && 'Re',
     g.schwarz ? 'schwarz' : g.schneider && 'Schneider'].filter(Boolean).join(', ');
   return `<b>${esc(g.name)}</b> · ${who} ${res}${x ? ` <small>(${x})</small>` : ''}`;
@@ -96,7 +96,7 @@ function stats(ev) {
   const p = ev.players.map(() => ({ ruf: [0, 0], solo: [0, 0], ramsch: 0 }));
   for (const g of ev.games) {
     byName[g.name] = (byName[g.name] || 0) + 1;
-    if (g.type === 'ramsch') p[g.a].ramsch++;
+    if (g.type === 'ramsch') { if (!g.won) p[g.a].ramsch++; }
     else { const s = p[g.a][g.type === 'team' ? 'ruf' : 'solo']; s[1]++; if (g.won) s[0]++; }
   }
   return `<p class="hint">${Object.entries(byName).map(([k, v]) => `${esc(k)}: ${v}`).join(' · ')}</p>
@@ -124,13 +124,16 @@ function entry() {
   const g = d.type;
   const pick = (i, lbl) => `<button class="chip ${lbl ? 'on' : ''}" data-act="pick" data-v="${i}">${dot(i)}${esc(ev.players[i])}${lbl ? `<small>${lbl}</small>` : ''}</button>`;
   const ready = g && d.a != null && (g !== 'team' || d.b != null) && (g === 'ramsch' || d.won != null);
-  const who = g === 'team' ? 'Spieler & Partner' : g === 'ramsch' ? 'Verlierer (meiste Augen)' : 'Alleinspieler';
+  const who = g === 'team' ? 'Spieler & Partner' : g === 'ramsch' ? (d.won ? 'Durchmarsch von' : 'Verlierer (meiste Augen)') : 'Alleinspieler';
   const games = S.games.filter(x => x.active);
   if (editId && !games.some(x => x.id === d.gameId)) games.push({ id: d.gameId, name: d.name }); // gelöschte Spielart beim Bearbeiten
   return `<header><button class="icon" data-act="go" data-v="home" aria-label="Abbrechen">‹</button><h1>${editId ? 'Spiel bearbeiten' : 'Spiel eintragen'}</h1></header>
     <div class="grid">${games.map(x => `<button class="chip ${d.gameId === x.id ? 'on' : ''}" data-act="game" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-    ${g ? `<h3>${who}</h3><div class="grid">${d.active.map(i => pick(i, i === d.a ? (g === 'team' ? 'Spieler' : g === 'ramsch' ? 'Verlierer' : 'Allein') : i === d.b && g === 'team' ? 'Partner' : '')).join('')}</div>
+    ${g ? `<h3>${who}</h3><div class="grid">${d.active.map(i => pick(i, i === d.a ? (g === 'team' ? 'Spieler' : g === 'ramsch' ? (d.won ? 'Durchmarsch' : 'Verlierer') : 'Allein') : i === d.b && g === 'team' ? 'Partner' : '')).join('')}</div>
       ${n > 4 ? `<p class="hint">Setzt aus: ${ev.players.filter((_, i) => !d.active.includes(i)).map(esc).join(', ')}</p>` : ''}` : ''}
+    ${g === 'ramsch' ? `<h3>Ergebnis</h3><div class="grid two">
+      <button class="chip ${!d.won ? 'on' : ''}" data-act="won" data-v="0">Normal</button>
+      <button class="chip ${d.won ? 'on' : ''}" data-act="won" data-v="1">Durchmarsch</button></div>` : ''}
     ${g && g !== 'ramsch' ? `<h3>Ergebnis</h3><div class="grid two">
       <button class="chip win ${d.won === true ? 'on' : ''}" data-act="won" data-v="1">Gewonnen</button>
       <button class="chip lose ${d.won === false ? 'on' : ''}" data-act="won" data-v="0">Verloren</button></div>` : ''}
@@ -207,9 +210,8 @@ const acts = {
   game(v) {
     const x = S.games.find(g => g.id === v);
     if (!x) return;
-    if (draft.type && draft.type !== x.type) Object.assign(draft, { a: null, b: null });
+    if (draft.type && draft.type !== x.type) Object.assign(draft, { a: null, b: null, won: null });
     Object.assign(draft, { gameId: x.id, name: x.name, type: x.type, tarif: x.tarif, zuschlag: S.schneider.zuschlag });
-    if (x.type === 'ramsch') draft.won = null;
   },
   pick(v) {
     const i = +v, d = draft;
