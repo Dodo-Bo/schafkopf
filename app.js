@@ -9,8 +9,12 @@ let view = 'home', draft = null, editId = null, shown = null;
 
 function load() {
   const raw = localStorage.getItem(KEY);
-  try { if (raw) return JSON.parse(raw); } catch { localStorage.setItem(KEY + '-kaputt', raw); } // Daten nicht stillschweigend überschreiben
-  return { games: structuredClone(L.DEFAULT_GAMES), schneider: { on: false, zuschlag: 10 }, evenings: [], current: null };
+  try {
+    const s = raw && JSON.parse(raw);
+    if (s && !s.v) { s.schneider.on = true; s.v = 2; } // Schneider ist jetzt Standard, auch für bestehende Daten
+    if (s) return s;
+  } catch { localStorage.setItem(KEY + '-kaputt', raw); } // Daten nicht stillschweigend überschreiben
+  return { games: structuredClone(L.DEFAULT_GAMES), schneider: { on: true, zuschlag: 10 }, evenings: [], current: null, v: 2 };
 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const cur = () => S.evenings.find(e => e.id === S.current);
@@ -133,9 +137,9 @@ function entry() {
       <div class="stepper"><button data-act="klopf" data-v="-1" aria-label="weniger Klopfer">−</button><span>${d.klopfer}× Klopfen</span><button data-act="klopf" data-v="1" aria-label="mehr Klopfer">＋</button></div>
       <button class="chip ${d.kontra ? 'on' : ''}" data-act="toggle" data-v="kontra">Kontra</button>
       <button class="chip ${d.re ? 'on' : ''}" data-act="toggle" data-v="re" ${d.kontra ? '' : 'disabled'}>Re</button></div>
-      ${S.schneider.on && g !== 'ramsch' ? `<div class="grid two">
-        <button class="chip ${d.schneider ? 'on' : ''}" data-act="toggle" data-v="schneider">Schneider</button>
-        <button class="chip ${d.schwarz ? 'on' : ''}" data-act="toggle" data-v="schwarz">Schwarz</button></div>` : ''}` : ''}
+      ${S.schneider.on && g !== 'ramsch' ? `<h3>Schneider</h3><div class="grid three even">
+        ${[['0', 'Ohne', !d.schneider], ['1', 'Schneider', d.schneider && !d.schwarz], ['2', 'Schwarz', d.schwarz]]
+          .map(([v, l, on]) => `<button class="chip ${on ? 'on' : ''}" data-act="schneider" data-v="${v}">${l}</button>`).join('')}</div>` : ''}` : ''}
     ${ready ? `<div class="preview">${L.settle(d, n).map((v, i) => `<div>${dot(i)}${esc(ev.players[i])}<b class="${cls(v)}">${v ? L.fmt(v) : '–'}</b></div>`).join('')}</div>` : ''}
     <button class="big primary" data-act="saveGame" ${ready ? '' : 'disabled'}>Speichern</button>
     ${editId ? '<button class="ghost danger" data-act="delGame">Spiel löschen</button>' : ''}`;
@@ -218,9 +222,8 @@ const acts = {
   toggle(v) {
     draft[v] = !draft[v];
     if (!draft.kontra) draft.re = false;
-    if (v === 'schwarz' && draft.schwarz) draft.schneider = true;
-    if (!draft.schneider) draft.schwarz = false;
   },
+  schneider: v => Object.assign(draft, { schneider: v !== '0', schwarz: v === '2' }),
   saveGame() {
     const ev = cur();
     L.settle(draft, ev.players.length); // wirft, falls nicht nullsummig

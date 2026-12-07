@@ -45,6 +45,7 @@ button:disabled { opacity: .35; }
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .grid.three { grid-template-columns: 1.4fr 1fr 1fr; }
+.grid.three.even { grid-template-columns: 1fr 1fr 1fr; }
 .chip { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 54px; flex-wrap: wrap; }
 .chip small { width: 100%; font-size: 12px; margin-top: -6px; }
 .chip.on { background: var(--acc); color: #062010; border-color: var(--acc); font-weight: 600; }
