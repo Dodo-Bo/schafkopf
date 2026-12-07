@@ -5,7 +5,7 @@ const COLORS = ['#4ea8ff', '#ffb02e', '#c77dff', '#2ee6c5', '#ff6b9a', '#a3e635'
 const $app = document.getElementById('app');
 
 let S = load();
-let view = 'home', draft = null, editId = null, shown = null;
+let view = 'home', draft = null, editId = null, shown = null, allGames = false;
 
 function load() {
   const raw = localStorage.getItem(KEY);
@@ -52,9 +52,9 @@ function home() {
     <button class="big primary" data-act="newGame">＋ Spiel eintragen</button>
     ${ev.games.length ? `<button class="ghost" data-act="undo">↶ Letztes Spiel rückgängig</button>` : ''}
     ${ev.games.length ? `
-      <h2>Endabrechnung</h2>${settlement(ev, bal)}
-      <h2>Verlauf</h2>${chart(ev)}
       <h2>Spiele (${ev.games.length})</h2>${gameList(ev)}
+      <h2>Verlauf</h2>${chart(ev)}
+      <h2>Endabrechnung</h2>${settlement(ev, bal)}
       <h2>Statistik</h2>${stats(ev)}` : ''}`;
 }
 
@@ -76,7 +76,8 @@ function gameList(ev) {
     const d = L.settle(g, ev.players.length);
     return `<li data-act="edit" data-v="${g.id}"><div class="gtitle"><span class="num">${k + 1}</span>${describe(ev, g)}</div>
       <div class="deltas">${d.map((v, i) => `<span class="${cls(v)}">${dot(i)}${v ? L.fmt(v) : '–'}</span>`).join('')}</div></li>`;
-  }).reverse().join('')}</ul>`;
+  }).reverse().slice(0, allGames ? undefined : 5).join('')}
+    ${ev.games.length > 5 ? `<li class="more" data-act="toggleGames">${allGames ? 'Weniger anzeigen' : `＋ ${ev.games.length - 5} weitere Spiele anzeigen`}</li>` : ''}</ul>`;
 }
 
 function chart(ev) {
@@ -200,6 +201,7 @@ const acts = {
     S.evenings.push(ev); S.current = ev.id; view = 'home';
   },
   newGame: () => startDraft(),
+  toggleGames: () => (allGames = !allGames),
   edit: v => startDraft(cur().games.find(g => g.id === v)),
   undo() { if (confirm('Letztes Spiel löschen?')) cur().games.pop(); },
   game(v) {
