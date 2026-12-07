@@ -15,7 +15,8 @@ export const multiplier = e => 2 ** ((e.klopfer || 0) + (e.kontra ? 1 : 0) + (e.
 // Betrag, den ein einzelner Gegner zahlt/bekommt. Schneider +1×, Schwarz +2× Zuschlag (nicht bei Ramsch).
 export function amount(e) {
   const extra = e.type === 'ramsch' ? 0 : e.schwarz ? 2 * (e.zuschlag || 0) : e.schneider ? (e.zuschlag || 0) : 0;
-  return (e.tarif + extra) * multiplier(e);
+  const durchmarsch = e.type === 'ramsch' && e.won ? 3 : 1; // Durchmarsch: 3× Ramsch-Tarif pro Kopf (10 ct → 30 ct)
+  return (e.tarif + extra) * durchmarsch * multiplier(e);
 }
 
 // Gibt [Gewinner, Verlierer] als Index-Listen zurück.
