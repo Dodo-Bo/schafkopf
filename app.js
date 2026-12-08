@@ -86,8 +86,8 @@ function gameList(ev) {
     const d = L.settle(g, ev.players.length);
     return `<li data-act="edit" data-v="${g.id}"><div class="gtitle"><span class="num">${k + 1}</span>${describe(ev, g)}</div>
       <div class="deltas">${d.map((v, i) => `<span class="${cls(v)}">${dot(i)}${v ? L.fmt(v) : '–'}</span>`).join('')}</div></li>`;
-  }).reverse().slice(0, allGames ? undefined : 3).join('')}
-    ${ev.games.length > 3 ? `<li class="more" data-act="toggleGames">${allGames ? 'Weniger anzeigen' : `＋ ${ev.games.length - 3} weitere Spiele anzeigen`}</li>` : ''}</ul>`;
+  }).reverse().slice(0, allGames ? undefined : 4).join('')}
+    ${ev.games.length > 4 ? `<li class="more" data-act="toggleGames">${allGames ? 'Weniger anzeigen' : `＋ ${ev.games.length - 4} weitere Spiele anzeigen`}</li>` : ''}</ul>`;
 }
 
 function chart(ev) {
