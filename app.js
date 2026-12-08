@@ -53,7 +53,7 @@ function home() {
   const out = L.activePlayers(n, dealer).length < n ? ev.players.filter((_, i) => !L.activePlayers(n, dealer).includes(i)) : [];
   return `
     <section class="balances n${n}">
-      ${ev.players.map((p, i) => `<div class="bal" data-act="player" data-v="${i}">
+      ${ev.players.map((p, i) => `<div class="bal" style="--c:${col(i)}" data-act="player" data-v="${i}">
         <div class="name">${dot(i)}${esc(p)}${i === dealer ? ' <span class="badge">gibt</span>' : ''}</div>
         <div class="amt ${cls(bal[i])}">${L.fmt(bal[i])}</div></div>`).join('')}
     </section>
