@@ -2,7 +2,13 @@ import * as L from './logic.js';
 
 const KEY = 'schafkopf-v1';
 const COLORS = ['#4ea8ff', '#ffb02e', '#c77dff', '#2ee6c5', '#ff6b9a', '#a3e635'];
-const PALETTE = [...COLORS, '#f97316', '#facc15', '#6366f1', '#94a3b8', '#a0522d', '#e4e6e9'];
+// Nach Farbton sortiert (Zeilen à 6), zuletzt Neutral- und Erdtöne. Enthält alle COLORS.
+const PALETTE = [
+  '#ef4444', '#f97316', '#ffb02e', '#facc15', '#a3e635', '#22c55e',
+  '#10b981', '#2ee6c5', '#22d3ee', '#4ea8ff', '#3b82f6', '#6366f1',
+  '#8b5cf6', '#c77dff', '#e879f9', '#db2777', '#ff6b9a', '#f43f5e',
+  '#e4e6e9', '#94a3b8', '#64748b', '#d4a373', '#a0522d', '#6b8e23',
+];
 const $app = document.getElementById('app');
 
 let S = load();

@@ -41,8 +41,8 @@ button:disabled { opacity: .35; }
 .balances { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .balances.n5 .bal:last-child { grid-column: span 2; }
 .bal { cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 26px 12px; }
-/* In der Spielerfarbe getönt, damit die Kacheln sich vom grauen Rest abheben (ältere Browser: normale Karte). */
-.bal { background: color-mix(in srgb, var(--c) 16%, var(--bg)); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+/* Grau mit dickem Rand in Spielerfarbe: hebt sich ab, ohne mit Punkt und rot/grünem Betrag zu kollidieren. */
+.bal { background: #262b2e; border: 3px solid var(--c); }
 .bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden; font-size: 23px; }
 .bal .amt { font-size: clamp(30px, 9vw, 40px); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 8px; }
 .badge { font-size: 11px; background: var(--line); color: var(--mute); border-radius: 6px; padding: 1px 6px; margin-left: 6px; font-weight: 500; }
