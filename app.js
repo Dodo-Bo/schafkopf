@@ -63,8 +63,8 @@ function home() {
     ${ev.games.length ? `
       <h2>Spiele (${ev.games.length})</h2>${gameList(ev)}
       <h2>Verlauf</h2>${chart(ev)}
-      <h2>Endabrechnung</h2>${settlement(ev, bal)}
-      <h2>Statistik</h2>${stats(ev)}` : ''}
+      <h2>Statistik</h2>${stats(ev)}
+      <h2>Endabrechnung</h2>${settlement(ev, bal)}` : ''}
     ${navBtns()}`;
 }
 
