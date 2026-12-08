@@ -42,7 +42,7 @@ function home() {
   const bal = L.balances(ev), n = ev.players.length, dealer = L.dealerOf(ev, ev.games.length);
   const out = L.activePlayers(n, dealer).length < n ? ev.players.filter((_, i) => !L.activePlayers(n, dealer).includes(i)) : [];
   return `
-    <header><h1>${new Date(ev.date).toLocaleDateString('de-DE')}</h1>${navBtns()}</header>
+    <header><h1></h1>${navBtns()}</header>
     <section class="balances n${n}">
       ${ev.players.map((p, i) => `<div class="bal">
         <div class="name">${dot(i)}${esc(p)}${i === dealer ? ' <span class="badge">gibt</span>' : ''}</div>

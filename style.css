@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --bg: #111511; --card: #1c221d; --line: #2c352d; --text: #eef2ee; --mute: #8c9a8e;
-  --acc: #3ecf6a; --pos: #3ecf6a; --neg: #ff5a5a; --r: 14px;
+  --acc: #e4e6e9; --pos: #3ecf6a; --neg: #ff5a5a; --r: 14px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
@@ -30,7 +30,7 @@ button {
 button:active:not(:disabled) { transform: scale(.97); }
 button:disabled { opacity: .35; }
 .big { width: 100%; min-height: 60px; font-size: 19px; font-weight: 600; margin-top: 14px; }
-.primary { background: var(--acc); color: #062010; border: 0; }
+.primary { background: var(--acc); color: #141618; border: 0; }
 .ghost { width: 100%; background: none; margin-top: 10px; color: var(--mute); }
 .danger { color: var(--neg); }
 .icon { min-width: 48px; padding: 0; font-size: 22px; background: none; border: 0; }
@@ -50,8 +50,8 @@ button:disabled { opacity: .35; }
 .chip small { width: 100%; font-size: 12px; margin-top: -6px; }
 .chip.full { width: 100%; margin-top: 8px; gap: 6px; }
 .chip.full small { width: auto; margin: 0; }
-.chip.on { background: var(--acc); color: #062010; border-color: var(--acc); font-weight: 600; }
-.chip.on small { color: #0a3a1c; }
+.chip.on { background: var(--acc); color: #141618; border-color: var(--acc); font-weight: 600; }
+.chip.on small { color: #4a4e53; }
 .chip.lose.on { background: var(--neg); border-color: var(--neg); color: #2a0606; }
 .stepper { display: flex; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
 .stepper span { flex: 1; text-align: center; font-size: 14px; }
