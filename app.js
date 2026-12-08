@@ -142,7 +142,7 @@ function entry() {
       <div class="stepper"><button data-act="klopf" data-v="-1" aria-label="weniger Klopfer">−</button><span>${d.klopfer}× Klopfen</span><button data-act="klopf" data-v="1" aria-label="mehr Klopfer">＋</button></div>
       <button class="chip ${d.kontra ? 'on' : ''}" data-act="toggle" data-v="kontra">Kontra</button>
       <button class="chip ${d.re ? 'on' : ''}" data-act="toggle" data-v="re" ${d.kontra ? '' : 'disabled'}>Re</button></div>
-      ${S.schneider.on && g !== 'ramsch' ? `<h3>Schneider</h3><div class="grid three even">
+      ${S.schneider.on && g !== 'ramsch' && d.gameId !== 'bettel' ? `<h3>Schneider</h3><div class="grid three even">
         ${[['0', 'Ohne', !d.schneider], ['1', 'Schneider', d.schneider && !d.schwarz], ['2', 'Schwarz', d.schwarz]]
           .map(([v, l, on]) => `<button class="chip ${on ? 'on' : ''}" data-act="schneider" data-v="${v}">${l}</button>`).join('')}</div>` : ''}` : ''}
     ${ready ? `<div class="preview">${L.settle(d, n).map((v, i) => `<div>${dot(i)}${esc(ev.players[i])}<b class="${cls(v)}">${v ? L.fmt(v) : '–'}</b></div>`).join('')}</div>` : ''}
@@ -213,6 +213,7 @@ const acts = {
     if (!x) return;
     if (draft.type && draft.type !== x.type) Object.assign(draft, { a: null, b: null, won: null });
     Object.assign(draft, { gameId: x.id, name: x.name, type: x.type, tarif: x.tarif, zuschlag: S.schneider.zuschlag });
+    if (x.id === 'bettel') Object.assign(draft, { schneider: false, schwarz: false }); // Bettel kennt kein Schneider/Schwarz
   },
   pick(v) {
     const i = +v, d = draft;
