@@ -40,9 +40,9 @@ button:disabled { opacity: .35; }
 
 .balances { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .balances.n5 .bal:last-child { grid-column: span 2; }
-.bal { background: var(--card); border-radius: var(--r); padding: 18px 14px; }
-.bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden; font-size: 21px; }
-.bal .amt { font-size: clamp(28px, 8vw, 36px); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.bal { background: var(--card); border-radius: var(--r); padding: 26px 12px; }
+.bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden; font-size: 23px; }
+.bal .amt { font-size: clamp(30px, 9vw, 40px); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 8px; }
 .badge { font-size: 11px; background: var(--line); color: var(--mute); border-radius: 6px; padding: 1px 6px; margin-left: 6px; font-weight: 500; }
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
