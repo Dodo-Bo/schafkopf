@@ -18,6 +18,7 @@ function load() {
 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const cur = () => S.evenings.find(e => e.id === S.current);
+const stepper = (k, label, plural) => `<div class="stepper"><button data-act="step" data-k="${k}" data-v="-1" aria-label="weniger ${plural}">−</button><span>${draft[k] || 0}× ${label}</span><button data-act="step" data-k="${k}" data-v="1" aria-label="mehr ${plural}">＋</button></div>`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cls = c => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
@@ -66,7 +67,7 @@ function describe(ev, g) {
   const P = i => esc(ev.players[i]);
   const who = g.type === 'team' ? `${P(g.a)} + ${P(g.b)}` : P(g.a);
   const res = g.type === 'ramsch' ? (g.won ? 'Durchmarsch' : 'verliert') : g.won ? 'gewonnen' : 'verloren';
-  const x = [g.type === 'solo' && g.tout && 'Tout', g.klopfer && `${g.klopfer}× geklopft`, g.kontra && 'Kontra', g.kontra && g.re && 'Re',
+  const x = [g.type === 'solo' && g.tout && 'Tout', g.klopfer && `${g.klopfer}× geklopft`, g.type === 'ramsch' && g.jungfrau && `${g.jungfrau}× Jungfrau`, g.type !== 'ramsch' && g.kontra && 'Kontra', g.type !== 'ramsch' && g.kontra && g.re && 'Re',
     g.schwarz ? 'schwarz' : g.schneider && 'Schneider'].filter(Boolean).join(', ');
   return `<b>${esc(g.name)}</b> · ${who} ${res}${x ? ` <small>(${x})</small>` : ''}`;
 }
@@ -138,10 +139,11 @@ function entry() {
       <button class="chip win ${d.won === true ? 'on' : ''}" data-act="won" data-v="1">Gewonnen</button>
       <button class="chip lose ${d.won === false ? 'on' : ''}" data-act="won" data-v="0">Verloren</button></div>
       ${g === 'solo' ? `<button class="chip full ${d.tout ? 'on' : ''}" data-act="toggle" data-v="tout">Tout <small>×2</small></button>` : ''}` : ''}
-    ${g ? `<h3>Verdoppler</h3><div class="grid three">
-      <div class="stepper"><button data-act="klopf" data-v="-1" aria-label="weniger Klopfer">−</button><span>${d.klopfer}× Klopfen</span><button data-act="klopf" data-v="1" aria-label="mehr Klopfer">＋</button></div>
+    ${g ? `<h3>Verdoppler</h3><div class="grid ${g === 'ramsch' ? '' : 'three'}">
+      ${stepper('klopfer', 'Klopfen', 'Klopfer')}
+      ${g === 'ramsch' ? stepper('jungfrau', 'Jungfrau', 'Jungfrauen') : `
       <button class="chip ${d.kontra ? 'on' : ''}" data-act="toggle" data-v="kontra">Kontra</button>
-      <button class="chip ${d.re ? 'on' : ''}" data-act="toggle" data-v="re" ${d.kontra ? '' : 'disabled'}>Re</button></div>
+      <button class="chip ${d.re ? 'on' : ''}" data-act="toggle" data-v="re" ${d.kontra ? '' : 'disabled'}>Re</button>`}</div>
       ${S.schneider.on && g !== 'ramsch' && d.gameId !== 'bettel' ? `<h3>Schneider</h3><div class="grid three even">
         ${[['0', 'Ohne', !d.schneider], ['1', 'Schneider', d.schneider && !d.schwarz], ['2', 'Schwarz', d.schwarz]]
           .map(([v, l, on]) => `<button class="chip ${on ? 'on' : ''}" data-act="schneider" data-v="${v}">${l}</button>`).join('')}</div>` : ''}` : ''}
@@ -212,6 +214,7 @@ const acts = {
     const x = S.games.find(g => g.id === v);
     if (!x) return;
     if (draft.type && draft.type !== x.type) Object.assign(draft, { a: null, b: null, won: null });
+    Object.assign(draft, x.type === 'ramsch' ? { kontra: false, re: false } : { jungfrau: 0 });
     Object.assign(draft, { gameId: x.id, name: x.name, type: x.type, tarif: x.tarif, zuschlag: S.schneider.zuschlag });
     if (x.id === 'bettel') Object.assign(draft, { schneider: false, schwarz: false }); // Bettel kennt kein Schneider/Schwarz
   },
@@ -224,7 +227,7 @@ const acts = {
     else d.b = i;
   },
   won: v => (draft.won = v === '1'),
-  klopf: v => (draft.klopfer = Math.max(0, Math.min(draft.active.length, draft.klopfer + +v))),
+  step: (v, { dataset: { k } }) => (draft[k] = Math.max(0, Math.min(draft.active.length - (k === 'jungfrau' ? 1 : 0), (draft[k] || 0) + +v))),
   toggle(v) {
     draft[v] = !draft[v];
     if (!draft.kontra) draft.re = false;

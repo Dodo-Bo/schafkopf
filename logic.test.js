@@ -90,3 +90,10 @@ test('Formatierung & Eingabe', () => {
   assert.equal(parseEuro('0.15'), 15);
   assert.equal(parseEuro('1,1'), 110);
 });
+
+test('Ramsch: Jungfrau verdoppelt, Kontra/Re zählen nicht', () => {
+  const r = { type: 'ramsch', tarif: 10, active: [0, 1, 2, 3], a: 0, won: false };
+  assert.equal(amount({ ...r, jungfrau: 2, klopfer: 1 }), 80);
+  assert.equal(amount({ ...r, kontra: true, re: true }), 10);
+  assert.equal(amount({ type: 'solo', tarif: 50, jungfrau: 2 }), 50);
+});
