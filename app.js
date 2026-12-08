@@ -27,6 +27,8 @@ const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const cur = () => S.evenings.find(e => e.id === S.current);
 const stepper = (k, label, plural) => `<div class="stepper"><button data-act="step" data-k="${k}" data-v="-1" aria-label="weniger ${plural}">−</button><span>${draft[k] || 0}× ${label}</span><button data-act="step" data-k="${k}" data-v="1" aria-label="mehr ${plural}">＋</button></div>`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fmt = (c, sign) => L.fmt(c, sign, S.euro);
+const unit = () => (S.euro ? '€' : 'Punkte');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cls = c => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
 const col = i => cur()?.colors?.[i] || COLORS[i]; // Farben pro Abend, Standard nach Platz
@@ -60,7 +62,7 @@ function home() {
     <section class="balances n${n}">
       ${ev.players.map((p, i) => `<div class="bal" style="--c:${col(i)}" data-act="player" data-v="${i}">
         <div class="name">${dot(i)}${esc(p)}${i === dealer ? ' <span class="badge">gibt</span>' : ''}</div>
-        <div class="amt ${cls(bal[i])}">${L.fmt(bal[i])}</div></div>`).join('')}
+        <div class="amt ${cls(bal[i])}">${fmt(bal[i])}</div></div>`).join('')}
     </section>
     ${out.length ? `<p class="hint">Setzt aus: ${out.map(esc).join(', ')}</p>` : ''}
     <button class="big primary" data-act="newGame">＋ Spiel eintragen</button>
@@ -90,7 +92,7 @@ function gameList(ev) {
   return `<ul class="games">${ev.games.map((g, k) => {
     const d = L.settle(g, ev.players.length);
     return `<li data-act="edit" data-v="${g.id}"><div class="gtitle"><span class="num">${k + 1}</span>${describe(ev, g)}</div>
-      <div class="deltas">${d.map((v, i) => `<span class="${cls(v)}">${dot(i)}${v ? L.fmt(v) : '–'}</span>`).join('')}</div></li>`;
+      <div class="deltas">${d.map((v, i) => `<span class="${cls(v)}">${dot(i)}${v ? fmt(v) : '–'}</span>`).join('')}</div></li>`;
   }).reverse().slice(0, allGames ? undefined : 4).join('')}
     ${ev.games.length > 4 ? `<li class="more" data-act="toggleGames">${allGames ? 'Weniger anzeigen' : `＋ ${ev.games.length - 4} weitere Spiele anzeigen`}</li>` : ''}</ul>`;
 }
@@ -122,7 +124,7 @@ function stats(ev) {
 function settlement(ev, bal) {
   const t = L.transfers(bal);
   return t.length ? `<ul class="transfers">${t.map(({ from, to, amount }) =>
-    `<li>${dot(from)}${esc(ev.players[from])} <span class="arrow">→</span> ${dot(to)}${esc(ev.players[to])} <b>${L.fmt(amount, false)}</b></li>`).join('')}</ul>`
+    `<li>${dot(from)}${esc(ev.players[from])} <span class="arrow">→</span> ${dot(to)}${esc(ev.players[to])} <b>${fmt(amount, false)}</b></li>`).join('')}</ul>`
     : '<p class="hint">Alle sind ausgeglichen.</p>';
 }
 
@@ -161,18 +163,21 @@ function entry() {
       ${S.schneider.on && g !== 'ramsch' && d.gameId !== 'bettel' ? `<h3>Schneider</h3><div class="grid three even">
         ${[['0', 'Ohne', !d.schneider], ['1', 'Schneider', d.schneider && !d.schwarz], ['2', 'Schwarz', d.schwarz]]
           .map(([v, l, on]) => `<button class="chip ${on ? 'on' : ''}" data-act="schneider" data-v="${v}">${l}</button>`).join('')}</div>` : ''}` : ''}
-    ${ready ? `<div class="preview">${L.settle(d, n).map((v, i) => `<div>${dot(i)}${esc(ev.players[i])}<b class="${cls(v)}">${v ? L.fmt(v) : '–'}</b></div>`).join('')}</div>` : ''}
+    ${ready ? `<div class="preview">${L.settle(d, n).map((v, i) => `<div>${dot(i)}${esc(ev.players[i])}<b class="${cls(v)}">${v ? fmt(v) : '–'}</b></div>`).join('')}</div>` : ''}
     <button class="big primary" data-act="saveGame" ${ready ? '' : 'disabled'}>Speichern</button>
     ${editId ? '<button class="ghost danger" data-act="delGame">Spiel löschen</button>' : ''}`;
 }
 
 function settings() {
   return `<header><button class="icon" data-act="go" data-v="home" aria-label="Zurück">‹</button><h1>Einstellungen</h1></header>
+    <h2>Anzeige</h2><div class="grid two">
+      <button class="chip ${S.euro ? '' : 'on'}" data-act="unit" data-v="0">Punkte</button>
+      <button class="chip ${S.euro ? 'on' : ''}" data-act="unit" data-v="1">€</button></div>
     <h2>Spielarten</h2>
     ${S.games.map((x, k) => `<div class="gamecfg ${x.active ? '' : 'off'}">
       <input data-set="name" data-v="${x.id}" value="${esc(x.name)}" aria-label="Name">
       <select data-set="type" data-v="${x.id}" aria-label="Typ">${Object.entries(L.TYPES).map(([t, l]) => `<option value="${t}" ${x.type === t ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <label class="euro"><input data-set="tarif" data-v="${x.id}" value="${x.tarif}" inputmode="numeric" aria-label="Tarif in Punkten"> Punkte</label>
+      <label class="euro"><input data-set="tarif" data-v="${x.id}" value="${L.toInput(x.tarif, S.euro)}" inputmode="decimal" aria-label="Tarif in ${unit()}"> ${unit()}</label>
       <div class="row">
         <label><input type="checkbox" data-set="active" data-v="${x.id}" ${x.active ? 'checked' : ''}> aktiv</label>
         <button class="icon sm" data-act="move" data-v="${k}" data-d="-1" ${k ? '' : 'disabled'} aria-label="nach oben">↑</button>
@@ -182,7 +187,7 @@ function settings() {
     <button class="ghost" data-act="addType">＋ Eigenes Spiel hinzufügen</button>
     <h2>Schneider / Schwarz</h2>
     <label class="field"><input type="checkbox" data-set="schneiderOn" ${S.schneider.on ? 'checked' : ''}> Schneider/Schwarz zählen</label>
-    <label class="field">Zuschlag <input data-set="zuschlag" value="${S.schneider.zuschlag}" inputmode="numeric" class="short"> Punkte <small>(Schwarz = 2×)</small></label>
+    <label class="field">Zuschlag <input data-set="zuschlag" value="${L.toInput(S.schneider.zuschlag, S.euro)}" inputmode="decimal" class="short"> ${unit()} <small>(Schwarz = 2×)</small></label>
     <p class="hint">Tarifänderungen gelten nur für neue Spiele. Daten liegen nur auf diesem Gerät.</p>`;
 }
 
@@ -195,7 +200,7 @@ function history() {
       const bal = L.balances(ev);
       return `<li class="${ev.id === S.current ? 'current' : ''}">
         <div class="gtitle"><b>${new Date(ev.date).toLocaleDateString('de-DE')}</b> · ${ev.games.length} Spiele</div>
-        <div class="deltas">${ev.players.map((p, i) => `<span class="${cls(bal[i])}">${esc(p)} ${L.fmt(bal[i])}</span>`).join('')}</div>
+        <div class="deltas">${ev.players.map((p, i) => `<span class="${cls(bal[i])}">${esc(p)} ${fmt(bal[i])}</span>`).join('')}</div>
         <div class="row"><button class="chip" data-act="open" data-v="${ev.id}">Öffnen</button>
         <button class="chip danger" data-act="delEvening" data-v="${ev.id}">Löschen</button></div></li>`;
     }).join('')}</ul>`;
@@ -248,6 +253,7 @@ const acts = {
     draft[v] = !draft[v];
     if (!draft.kontra) draft.re = false;
   },
+  unit: v => (S.euro = v === '1'),
   schneider: v => Object.assign(draft, { schneider: v !== '0', schwarz: v === '2' }),
   saveGame() {
     const ev = cur();
@@ -294,10 +300,10 @@ $app.addEventListener('change', e => {
   const g = S.games.find(x => x.id === t.dataset.v);
   if (k === 'name') g.name = t.value.trim() || g.name;
   if (k === 'type') g.type = t.value;
-  if (k === 'tarif') g.tarif = Math.max(0, L.parsePoints(t.value));
+  if (k === 'tarif') g.tarif = Math.max(0, L.parseAmount(t.value, S.euro));
   if (k === 'active') g.active = t.checked;
   if (k === 'schneiderOn') S.schneider.on = t.checked;
-  if (k === 'zuschlag') S.schneider.zuschlag = Math.max(0, L.parsePoints(t.value));
+  if (k === 'zuschlag') S.schneider.zuschlag = Math.max(0, L.parseAmount(t.value, S.euro));
   save(); render();
 });
 

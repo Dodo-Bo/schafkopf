@@ -1,4 +1,4 @@
-// Pure Abrechnungslogik. Alle Beträge in Punkten (Integer).
+// Pure Abrechnungslogik. Alle Beträge als Integer: 1 Punkt = 1 Cent.
 
 export const TYPES = { team: '2 gegen 2', solo: '1 gegen 3', ramsch: 'Ramsch' };
 
@@ -81,9 +81,11 @@ export function transfers(bal) {
   }
 }
 
-export function fmt(c, sign = true) {
-  const s = Math.abs(c) + ' P';
+// euro: Anzeige in € statt Punkten (gleicher Integer-Wert, 100 Punkte = 1 €).
+export function fmt(c, sign = true, euro = false) {
+  const s = euro ? (Math.abs(c) / 100).toFixed(2).replace('.', ',') + ' €' : Math.abs(c) + ' P';
   return !sign || c === 0 ? s : (c > 0 ? '+' : '−') + s;
 }
 
-export const parsePoints = s => Math.round(parseFloat(String(s).replace(',', '.'))) || 0;
+export const parseAmount = (s, euro = false) => Math.round(parseFloat(String(s).replace(',', '.')) * (euro ? 100 : 1)) || 0;
+export const toInput = (c, euro = false) => (euro ? (c / 100).toFixed(2).replace('.', ',') : String(c));
