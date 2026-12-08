@@ -31,7 +31,6 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cls = c => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
 const col = i => cur()?.colors?.[i] || COLORS[i]; // Farben pro Abend, Standard nach Platz
 const dot = (i, c = col(i)) => `<i class="dot" style="background:${c}"></i>`;
-const euroIn = c => (c / 100).toFixed(2).replace('.', ',');
 
 function render() {
   $app.innerHTML = ({ home, newEvening, entry, settings, history, player })[view]();
@@ -173,7 +172,7 @@ function settings() {
     ${S.games.map((x, k) => `<div class="gamecfg ${x.active ? '' : 'off'}">
       <input data-set="name" data-v="${x.id}" value="${esc(x.name)}" aria-label="Name">
       <select data-set="type" data-v="${x.id}" aria-label="Typ">${Object.entries(L.TYPES).map(([t, l]) => `<option value="${t}" ${x.type === t ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <label class="euro"><input data-set="tarif" data-v="${x.id}" value="${euroIn(x.tarif)}" inputmode="decimal" aria-label="Tarif in Euro"> €</label>
+      <label class="euro"><input data-set="tarif" data-v="${x.id}" value="${x.tarif}" inputmode="numeric" aria-label="Tarif in Punkten"> Punkte</label>
       <div class="row">
         <label><input type="checkbox" data-set="active" data-v="${x.id}" ${x.active ? 'checked' : ''}> aktiv</label>
         <button class="icon sm" data-act="move" data-v="${k}" data-d="-1" ${k ? '' : 'disabled'} aria-label="nach oben">↑</button>
@@ -183,7 +182,7 @@ function settings() {
     <button class="ghost" data-act="addType">＋ Eigenes Spiel hinzufügen</button>
     <h2>Schneider / Schwarz</h2>
     <label class="field"><input type="checkbox" data-set="schneiderOn" ${S.schneider.on ? 'checked' : ''}> Schneider/Schwarz zählen</label>
-    <label class="field">Zuschlag <input data-set="zuschlag" value="${euroIn(S.schneider.zuschlag)}" inputmode="decimal" class="short"> € <small>(Schwarz = 2×)</small></label>
+    <label class="field">Zuschlag <input data-set="zuschlag" value="${S.schneider.zuschlag}" inputmode="numeric" class="short"> Punkte <small>(Schwarz = 2×)</small></label>
     <p class="hint">Tarifänderungen gelten nur für neue Spiele. Daten liegen nur auf diesem Gerät.</p>`;
 }
 
@@ -295,10 +294,10 @@ $app.addEventListener('change', e => {
   const g = S.games.find(x => x.id === t.dataset.v);
   if (k === 'name') g.name = t.value.trim() || g.name;
   if (k === 'type') g.type = t.value;
-  if (k === 'tarif') g.tarif = Math.max(0, L.parseEuro(t.value));
+  if (k === 'tarif') g.tarif = Math.max(0, L.parsePoints(t.value));
   if (k === 'active') g.active = t.checked;
   if (k === 'schneiderOn') S.schneider.on = t.checked;
-  if (k === 'zuschlag') S.schneider.zuschlag = Math.max(0, L.parseEuro(t.value));
+  if (k === 'zuschlag') S.schneider.zuschlag = Math.max(0, L.parsePoints(t.value));
   save(); render();
 });
 

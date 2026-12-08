@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { settle, amount, activePlayers, transfers, balances, fmt, parseEuro } from './logic.js';
+import { settle, amount, activePlayers, transfers, balances, fmt, parsePoints } from './logic.js';
 
 const base = { active: [0, 1, 2, 3], klopfer: 0, kontra: false, re: false, zuschlag: 10 };
 const ruf = { ...base, type: 'team', tarif: 10, a: 0, b: 2 };
@@ -83,12 +83,12 @@ test('balances summiert Abend', () => {
 });
 
 test('Formatierung & Eingabe', () => {
-  assert.equal(fmt(120), '+1,20 €');
-  assert.equal(fmt(-5), '−0,05 €');
-  assert.equal(fmt(0), '0,00 €');
-  assert.equal(parseEuro('0,3'), 30);
-  assert.equal(parseEuro('0.15'), 15);
-  assert.equal(parseEuro('1,1'), 110);
+  assert.equal(fmt(120), '+120 P');
+  assert.equal(fmt(-5), '−5 P');
+  assert.equal(fmt(0), '0 P');
+  assert.equal(parsePoints('30'), 30);
+  assert.equal(parsePoints('15,4'), 15);
+  assert.equal(parsePoints('abc'), 0);
 });
 
 test('Ramsch: Jungfrau verdoppelt, Kontra/Re zählen nicht', () => {
