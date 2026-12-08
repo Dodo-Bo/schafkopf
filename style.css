@@ -16,6 +16,8 @@ main {
 header { display: flex; align-items: center; gap: 8px; min-height: 52px; }
 header h1 { flex: 1; font-size: 22px; margin: 0; }
 nav { display: flex; gap: 6px; }
+nav.bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 28px; }
+nav.bottom button { color: var(--mute); }
 h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); margin: 28px 0 10px; }
 h3 { font-size: 15px; color: var(--mute); margin: 20px 0 8px; font-weight: 600; }
 small { color: var(--mute); font-weight: 400; }
@@ -38,9 +40,9 @@ button:disabled { opacity: .35; }
 
 .balances { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .balances.n5 .bal:last-child { grid-column: span 2; }
-.bal { background: var(--card); border-radius: var(--r); padding: 12px 14px; }
-.bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden; }
-.bal .amt { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.bal { background: var(--card); border-radius: var(--r); padding: 18px 14px; }
+.bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden; font-size: 21px; }
+.bal .amt { font-size: clamp(28px, 8vw, 36px); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .badge { font-size: 11px; background: var(--line); color: var(--mute); border-radius: 6px; padding: 1px 6px; margin-left: 6px; font-weight: 500; }
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

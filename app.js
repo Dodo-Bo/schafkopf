@@ -36,14 +36,13 @@ function render() {
 function home() {
   const ev = cur();
   if (!ev) return `
-    <header><h1>Schafkopf-Schreiber</h1>${navBtns()}</header>
+    <header><h1>Schafkopf-Schreiber</h1></header>
     <div class="empty"><p>Noch kein Abend offen.</p>
-    <button class="big primary" data-act="newEvening">Neuen Abend starten</button></div>`;
+    <button class="big primary" data-act="newEvening">Neuen Abend starten</button></div>${navBtns()}`;
 
   const bal = L.balances(ev), n = ev.players.length, dealer = L.dealerOf(ev, ev.games.length);
   const out = L.activePlayers(n, dealer).length < n ? ev.players.filter((_, i) => !L.activePlayers(n, dealer).includes(i)) : [];
   return `
-    <header><h1></h1>${navBtns()}</header>
     <section class="balances n${n}">
       ${ev.players.map((p, i) => `<div class="bal">
         <div class="name">${dot(i)}${esc(p)}${i === dealer ? ' <span class="badge">gibt</span>' : ''}</div>
@@ -56,12 +55,13 @@ function home() {
       <h2>Spiele (${ev.games.length})</h2>${gameList(ev)}
       <h2>Verlauf</h2>${chart(ev)}
       <h2>Endabrechnung</h2>${settlement(ev, bal)}
-      <h2>Statistik</h2>${stats(ev)}` : ''}`;
+      <h2>Statistik</h2>${stats(ev)}` : ''}
+    ${navBtns()}`;
 }
 
-const navBtns = () => `<nav>
-  <button class="icon" data-act="go" data-v="history" aria-label="Abende">☰</button>
-  <button class="icon" data-act="go" data-v="settings" aria-label="Einstellungen">⚙︎</button></nav>`;
+const navBtns = () => `<nav class="bottom">
+  <button data-act="go" data-v="history">☰ Abende</button>
+  <button data-act="go" data-v="settings">⚙︎ Einstellungen</button></nav>`;
 
 function describe(ev, g) {
   const P = i => esc(ev.players[i]);
@@ -77,8 +77,8 @@ function gameList(ev) {
     const d = L.settle(g, ev.players.length);
     return `<li data-act="edit" data-v="${g.id}"><div class="gtitle"><span class="num">${k + 1}</span>${describe(ev, g)}</div>
       <div class="deltas">${d.map((v, i) => `<span class="${cls(v)}">${dot(i)}${v ? L.fmt(v) : '–'}</span>`).join('')}</div></li>`;
-  }).reverse().slice(0, allGames ? undefined : 5).join('')}
-    ${ev.games.length > 5 ? `<li class="more" data-act="toggleGames">${allGames ? 'Weniger anzeigen' : `＋ ${ev.games.length - 5} weitere Spiele anzeigen`}</li>` : ''}</ul>`;
+  }).reverse().slice(0, allGames ? undefined : 3).join('')}
+    ${ev.games.length > 3 ? `<li class="more" data-act="toggleGames">${allGames ? 'Weniger anzeigen' : `＋ ${ev.games.length - 3} weitere Spiele anzeigen`}</li>` : ''}</ul>`;
 }
 
 function chart(ev) {
