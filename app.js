@@ -2,10 +2,11 @@ import * as L from './logic.js';
 
 const KEY = 'schafkopf-v1';
 const COLORS = ['#4ea8ff', '#ffb02e', '#c77dff', '#2ee6c5', '#ff6b9a', '#a3e635'];
+const PALETTE = [...COLORS, '#f97316', '#facc15', '#6366f1', '#94a3b8', '#a0522d', '#e4e6e9'];
 const $app = document.getElementById('app');
 
 let S = load();
-let view = 'home', draft = null, editId = null, shown = null, allGames = false;
+let view = 'home', pidx = 0, draft = null, editId = null, shown = null, allGames = false;
 
 function load() {
   const raw = localStorage.getItem(KEY);
@@ -22,16 +23,24 @@ const stepper = (k, label, plural) => `<div class="stepper"><button data-act="st
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cls = c => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
-const dot = i => `<i class="dot" style="background:${COLORS[i]}"></i>`;
+const col = i => cur()?.colors?.[i] || COLORS[i]; // Farben pro Abend, Standard nach Platz
+const dot = (i, c = col(i)) => `<i class="dot" style="background:${c}"></i>`;
 const euroIn = c => (c / 100).toFixed(2).replace('.', ',');
 
 function render() {
-  $app.innerHTML = ({ home, newEvening, entry, settings, history })[view]();
+  $app.innerHTML = ({ home, newEvening, entry, settings, history, player })[view]();
   if (shown !== view) scrollTo(0, 0); // nur beim Screenwechsel nach oben
   shown = view;
 }
 
 // ---------- Views ----------
+
+function player() {
+  const ev = cur();
+  return `<header><button class="icon" data-act="go" data-v="home" aria-label="Zurück">‹</button><h1>Spieler:in bearbeiten</h1></header>
+    <h3>Name</h3><input data-set="pname" value="${esc(ev.players[pidx])}" autocomplete="off" aria-label="Name">
+    <h3>Farbe</h3><div class="swatches">${PALETTE.map(c => `<button class="swatch ${col(pidx) === c ? 'on' : ''}" style="background:${c}" data-act="color" data-v="${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>`;
+}
 
 function home() {
   const ev = cur();
@@ -44,7 +53,7 @@ function home() {
   const out = L.activePlayers(n, dealer).length < n ? ev.players.filter((_, i) => !L.activePlayers(n, dealer).includes(i)) : [];
   return `
     <section class="balances n${n}">
-      ${ev.players.map((p, i) => `<div class="bal">
+      ${ev.players.map((p, i) => `<div class="bal" data-act="player" data-v="${i}">
         <div class="name">${dot(i)}${esc(p)}${i === dealer ? ' <span class="badge">gibt</span>' : ''}</div>
         <div class="amt ${cls(bal[i])}">${L.fmt(bal[i])}</div></div>`).join('')}
     </section>
@@ -87,7 +96,7 @@ function chart(ev) {
   const x = k => pad + (k / Math.max(1, rows.length - 1)) * (W - 2 * pad);
   const y = v => pad + ((max - v) / (max - min)) * (H - 2 * pad);
   const lines = ev.players.map((_, i) =>
-    `<polyline fill="none" stroke="${COLORS[i]}" stroke-width="2.5" stroke-linejoin="round" points="${rows.map((r, k) => `${x(k).toFixed(1)},${y(r[i]).toFixed(1)}`).join(' ')}"/>`).join('');
+    `<polyline fill="none" stroke="${col(i)}" stroke-width="2.5" stroke-linejoin="round" points="${rows.map((r, k) => `${x(k).toFixed(1)},${y(r[i]).toFixed(1)}`).join(' ')}"/>`).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kontostand-Verlauf">
     <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#555" stroke-dasharray="4 4"/>${lines}</svg>`;
 }
@@ -116,7 +125,7 @@ function newEvening() {
   const last = S.evenings.at(-1)?.players || [];
   return `<header><button class="icon" data-act="go" data-v="home" aria-label="Zurück">‹</button><h1>Neuer Abend</h1></header>
     <p class="hint">Namen in Sitzordnung. Spieler 1 gibt zuerst. 5./6. Spieler optional (Geber setzt aus).</p>
-    ${[0, 1, 2, 3, 4, 5].map(i => `<label class="field">${dot(i)}<input class="pname" placeholder="Spieler ${i + 1}${i > 3 ? ' (optional)' : ''}" value="${esc(last[i] || '')}" autocomplete="off"></label>`).join('')}
+    ${[0, 1, 2, 3, 4, 5].map(i => `<label class="field">${dot(i, COLORS[i])}<input class="pname" placeholder="Spieler ${i + 1}${i > 3 ? ' (optional)' : ''}" value="${esc(last[i] || '')}" autocomplete="off"></label>`).join('')}
     <button class="big primary" data-act="startEvening">Los geht's</button>`;
 }
 
@@ -209,6 +218,8 @@ const acts = {
   newGame: () => startDraft(),
   toggleGames: () => (allGames = !allGames),
   edit: v => startDraft(cur().games.find(g => g.id === v)),
+  player(v) { pidx = +v; view = 'player'; },
+  color(v) { const ev = cur(); (ev.colors ||= ev.players.map((_, i) => COLORS[i]))[pidx] = v; },
   undo() { if (confirm('Letztes Spiel löschen?')) cur().games.pop(); },
   game(v) {
     const x = S.games.find(g => g.id === v);
@@ -265,9 +276,16 @@ $app.addEventListener('click', e => {
   save(); render();
 });
 
+// Name live übernehmen ohne Neuzeichnen, sonst geht der Fokus beim Tippen verloren.
+$app.addEventListener('input', e => {
+  if (e.target.dataset.set !== 'pname') return;
+  const ev = cur(), v = e.target.value.trim();
+  if (v) { ev.players[pidx] = v; save(); }
+});
+
 $app.addEventListener('change', e => {
   const t = e.target, k = t.dataset.set;
-  if (!k) return;
+  if (!k || k === 'pname') return; // Name läuft über 'input', Neuzeichnen hier würde den nächsten Klick schlucken
   const g = S.games.find(x => x.id === t.dataset.v);
   if (k === 'name') g.name = t.value.trim() || g.name;
   if (k === 'type') g.type = t.value;
