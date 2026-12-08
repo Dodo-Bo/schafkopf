@@ -34,6 +34,12 @@ test('Verdoppler: Klopfer ×2 je, Kontra ×2, Re nur nach Kontra', () => {
   assert.equal(amount({ ...solo, klopfer: 1, kontra: true, re: true }), 400);
 });
 
+test('Tout verdoppelt, nur bei 1 gegen 3', () => {
+  assert.deepEqual(settle({ ...solo, won: true, tout: true }, 4), [-100, 300, -100, -100]);
+  assert.equal(amount({ ...solo, tout: true, kontra: true }), 200);
+  assert.equal(amount({ ...ruf, tout: true }), 10);
+});
+
 test('Schneider/Schwarz-Zuschlag, nicht bei Ramsch', () => {
   assert.equal(amount({ ...solo, schneider: true }), 60);
   assert.equal(amount({ ...solo, schneider: true, schwarz: true }), 70);

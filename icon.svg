@@ -1,5 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#1f5f35"/>
-  <rect x="136" y="86" width="240" height="340" rx="28" fill="#f7f3e8"/>
-  <path d="M256 340 C 160 270 170 190 218 190 C 240 190 252 206 256 220 C 260 206 272 190 294 190 C 342 190 352 270 256 340 Z" fill="#d62f2f"/>
+  <rect width="512" height="512" fill="#3a3a3c"/>
+  <g fill="#fff">
+    <!-- Ohren -->
+    <ellipse cx="150" cy="240" rx="56" ry="25" transform="rotate(-18 150 240)"/>
+    <ellipse cx="362" cy="240" rx="56" ry="25" transform="rotate(18 362 240)"/>
+    <!-- Wollschopf -->
+    <circle cx="196" cy="180" r="40"/>
+    <circle cx="236" cy="152" r="42"/>
+    <circle cx="282" cy="152" r="42"/>
+    <circle cx="318" cy="182" r="40"/>
+    <circle cx="256" cy="196" r="46"/>
+    <!-- Gesicht mit runder Schnauze -->
+    <path d="M192 220 C 192 196 320 196 320 220 C 322 280 316 330 300 360 C 288 384 224 384 212 360 C 196 330 190 280 192 220 Z"/>
+  </g>
 </svg>

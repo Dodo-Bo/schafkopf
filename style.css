@@ -48,6 +48,8 @@ button:disabled { opacity: .35; }
 .grid.three.even { grid-template-columns: 1fr 1fr 1fr; }
 .chip { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 54px; flex-wrap: wrap; }
 .chip small { width: 100%; font-size: 12px; margin-top: -6px; }
+.chip.full { width: 100%; margin-top: 8px; gap: 6px; }
+.chip.full small { width: auto; margin: 0; }
 .chip.on { background: var(--acc); color: #062010; border-color: var(--acc); font-weight: 600; }
 .chip.on small { color: #0a3a1c; }
 .chip.lose.on { background: var(--neg); border-color: var(--neg); color: #2a0606; }

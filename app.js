@@ -66,7 +66,7 @@ function describe(ev, g) {
   const P = i => esc(ev.players[i]);
   const who = g.type === 'team' ? `${P(g.a)} + ${P(g.b)}` : P(g.a);
   const res = g.type === 'ramsch' ? (g.won ? 'Durchmarsch' : 'verliert') : g.won ? 'gewonnen' : 'verloren';
-  const x = [g.klopfer && `${g.klopfer}× geklopft`, g.kontra && 'Kontra', g.kontra && g.re && 'Re',
+  const x = [g.type === 'solo' && g.tout && 'Tout', g.klopfer && `${g.klopfer}× geklopft`, g.kontra && 'Kontra', g.kontra && g.re && 'Re',
     g.schwarz ? 'schwarz' : g.schneider && 'Schneider'].filter(Boolean).join(', ');
   return `<b>${esc(g.name)}</b> · ${who} ${res}${x ? ` <small>(${x})</small>` : ''}`;
 }
@@ -136,7 +136,8 @@ function entry() {
       <button class="chip ${d.won ? 'on' : ''}" data-act="won" data-v="1">Durchmarsch</button></div>` : ''}
     ${g && g !== 'ramsch' ? `<h3>Ergebnis</h3><div class="grid two">
       <button class="chip win ${d.won === true ? 'on' : ''}" data-act="won" data-v="1">Gewonnen</button>
-      <button class="chip lose ${d.won === false ? 'on' : ''}" data-act="won" data-v="0">Verloren</button></div>` : ''}
+      <button class="chip lose ${d.won === false ? 'on' : ''}" data-act="won" data-v="0">Verloren</button></div>
+      ${g === 'solo' ? `<button class="chip full ${d.tout ? 'on' : ''}" data-act="toggle" data-v="tout">Tout <small>×2</small></button>` : ''}` : ''}
     ${g ? `<h3>Verdoppler</h3><div class="grid three">
       <div class="stepper"><button data-act="klopf" data-v="-1" aria-label="weniger Klopfer">−</button><span>${d.klopfer}× Klopfen</span><button data-act="klopf" data-v="1" aria-label="mehr Klopfer">＋</button></div>
       <button class="chip ${d.kontra ? 'on' : ''}" data-act="toggle" data-v="kontra">Kontra</button>

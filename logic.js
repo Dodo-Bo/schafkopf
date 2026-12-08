@@ -10,7 +10,8 @@ export const DEFAULT_GAMES = [
   { id: 'ramsch', name: 'Ramsch', type: 'ramsch', tarif: 10, active: true },
 ];
 
-export const multiplier = e => 2 ** ((e.klopfer || 0) + (e.kontra ? 1 : 0) + (e.kontra && e.re ? 1 : 0));
+// Tout (nur 1-gegen-3-Spiele) verdoppelt wie ein Klopfer.
+export const multiplier = e => 2 ** ((e.klopfer || 0) + (e.kontra ? 1 : 0) + (e.kontra && e.re ? 1 : 0) + (e.tout && e.type === 'solo' ? 1 : 0));
 
 // Betrag, den ein einzelner Gegner zahlt/bekommt. Schneider +1×, Schwarz +2× Zuschlag (nicht bei Ramsch).
 export function amount(e) {
