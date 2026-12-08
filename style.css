@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
-  --bg: #111511; --card: #1c221d; --line: #2c352d; --text: #eef2ee; --mute: #8c9a8e;
-  --acc: #e4e6e9; --pos: #3ecf6a; --neg: #ff5a5a; --r: 14px;
+  --bg: #121212; --card: #1e1e1e; --line: #2e2e2e; --text: #f0f0f0; --mute: #929292;
+  --acc: #e6e6e6; --pos: #3ecf6a; --neg: #ff5a5a; --r: 14px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
@@ -32,7 +32,7 @@ button {
 button:active:not(:disabled) { transform: scale(.97); }
 button:disabled { opacity: .35; }
 .big { width: 100%; min-height: 60px; font-size: 19px; font-weight: 600; margin-top: 14px; }
-.primary { background: var(--acc); color: #141618; border: 0; }
+.primary { background: var(--acc); color: #141414; border: 0; }
 .ghost { width: 100%; background: none; margin-top: 10px; color: var(--mute); }
 .danger { color: var(--neg); }
 .icon { min-width: 48px; padding: 0; font-size: 22px; background: none; border: 0; }
@@ -42,7 +42,7 @@ button:disabled { opacity: .35; }
 .balances.n5 .bal:last-child { grid-column: span 2; }
 .bal { cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 26px 12px; }
 /* Grau mit dickem Rand in Spielerfarbe: hebt sich ab, ohne mit Punkt und rot/grünem Betrag zu kollidieren. */
-.bal { background: #262b2e; border: 3px solid var(--c); }
+.bal { background: #262626; border: 3px solid var(--c); }
 .bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden; font-size: 23px; }
 .bal .amt { font-size: clamp(30px, 9vw, 40px); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 8px; }
 .badge { font-size: 11px; background: var(--line); color: var(--mute); border-radius: 6px; padding: 1px 6px; margin-left: 6px; font-weight: 500; }
@@ -54,8 +54,8 @@ button:disabled { opacity: .35; }
 .chip small { width: 100%; font-size: 12px; margin-top: -6px; }
 .chip.full { width: 100%; margin-top: 8px; gap: 6px; }
 .chip.full small { width: auto; margin: 0; }
-.chip.on { background: var(--acc); color: #141618; border-color: var(--acc); font-weight: 600; }
-.chip.on small { color: #4a4e53; }
+.chip.on { background: var(--acc); color: #141414; border-color: var(--acc); font-weight: 600; }
+.chip.on small { color: #4a4a4a; }
 .chip.lose.on { background: var(--neg); border-color: var(--neg); color: #2a0606; }
 .stepper { display: flex; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
 .stepper span { flex: 1; text-align: center; font-size: 14px; }
