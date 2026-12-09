@@ -145,6 +145,7 @@ function entry() {
   const games = S.games.filter(x => x.active);
   if (editId && !games.some(x => x.id === d.gameId)) games.push({ id: d.gameId, name: d.name }); // gelöschte Spielart beim Bearbeiten
   return `<header><button class="icon" data-act="go" data-v="home" aria-label="Abbrechen">‹</button><h1>${editId ? 'Spiel bearbeiten' : 'Spiel eintragen'}</h1></header>
+    <div class="${g ? '' : 'start'}">
     <div class="grid">${games.map(x => `<button class="chip ${d.gameId === x.id ? 'on' : ''}" data-act="game" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
     ${g ? `<h3>${who}</h3><div class="grid">${d.active.map(i => pick(i, i === d.a ? (g === 'team' ? 'Spieler' : g === 'ramsch' ? (d.won ? 'Durchmarsch' : 'Verlierer') : 'Allein') : i === d.b && g === 'team' ? 'Partner' : '')).join('')}</div>
       ${n > 4 ? `<p class="hint">Setzt aus: ${ev.players.filter((_, i) => !d.active.includes(i)).map(esc).join(', ')}</p>` : ''}` : ''}
@@ -165,7 +166,7 @@ function entry() {
           .map(([v, l, on]) => `<button class="chip ${on ? 'on' : ''}" data-act="schneider" data-v="${v}">${l}</button>`).join('')}</div>` : ''}` : ''}
     ${ready ? `<div class="preview">${L.settle(d, n).map((v, i) => `<div>${dot(i)}${esc(ev.players[i])}<b class="${cls(v)}">${v ? fmt(v) : '–'}</b></div>`).join('')}</div>` : ''}
     <button class="big primary" data-act="saveGame" ${ready ? '' : 'disabled'}>Speichern</button>
-    ${editId ? '<button class="ghost danger" data-act="delGame">Spiel löschen</button>' : ''}`;
+    ${editId ? '<button class="ghost danger" data-act="delGame">Spiel löschen</button>' : ''}</div>`;
 }
 
 function settings() {
