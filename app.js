@@ -12,7 +12,7 @@ const PALETTE = [
 const $app = document.getElementById('app');
 
 let S = load();
-let view = 'home', pidx = 0, draft = null, editId = null, shown = null, allGames = false;
+let view = 'home', pidx = 0, draft = null, editId = null, shown = null, allGames = false, opened = {}; // opened: aufgeklappte Bereiche der Übersicht
 let once = {}, lastBal = null, backPending = false, entryStage = 0; // once: Animations-Flags nur für den nächsten Render
 
 function load() {
@@ -33,6 +33,7 @@ const unit = () => (S.euro ? '€' : 'Punkte');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cls = c => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
 const col = i => cur()?.colors?.[i] || COLORS[i]; // Farben pro Abend, Standard nach Platz
+const fold = (k, title, body) => `<details class="fold" data-k="${k}" ${opened[k] ? 'open' : ''}><summary><h2>${title}</h2></summary>${body}</details>`;
 const dot = (i, c = col(i)) => `<i class="dot" style="background:${c}"></i>`;
 
 function render() {
@@ -88,11 +89,10 @@ function home() {
     </section>
     ${out.length ? `<p class="hint">Setzt aus: ${out.map(esc).join(', ')}</p>` : ''}
     <button class="big primary" data-act="newGame">＋ Spiel eintragen</button>
-    ${ev.games.length ? `<button class="ghost" data-act="undo">↶ Letztes Spiel rückgängig</button>` : ''}
     ${ev.games.length ? `
       <h2>Spiele (${ev.games.length})</h2>${gameList(ev)}
-      <h2>Verlauf</h2>${chart(ev)}
-      <h2>Statistik</h2>${stats(ev)}` : ''}
+      ${fold('verlauf', 'Verlauf', chart(ev))}
+      ${fold('statistik', 'Statistik', stats(ev))}` : ''}
     ${navBtns()}`;
 }
 
@@ -254,7 +254,6 @@ const acts = {
   edit: v => startDraft(cur().games.find(g => g.id === v)),
   player(v) { pidx = +v; view = 'player'; },
   color(v) { const ev = cur(); (ev.colors ||= ev.players.map((_, i) => COLORS[i]))[pidx] = v; },
-  undo() { if (confirm('Letztes Spiel löschen?')) cur().games.pop(); },
   game(v) {
     const x = S.games.find(g => g.id === v);
     if (!x) return;
@@ -303,6 +302,15 @@ const acts = {
     if (S.current === v) S.current = null;
   },
 };
+
+// Auf-/Zuklappen merken, sonst klappt jedes Neuzeichnen alles wieder zu. 'toggle' blubbert nicht, daher Capture.
+// Animation nur bei echtem Umschalten: 'toggle' feuert auch, wenn ein bereits offenes <details> neu gezeichnet wird.
+$app.addEventListener('toggle', e => {
+  const d = e.target, k = d.dataset.k;
+  if (!k || !!opened[k] === d.open) return;
+  opened[k] = d.open;
+  d.classList.add('anim');
+}, true);
 
 $app.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');

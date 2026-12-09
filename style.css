@@ -36,6 +36,11 @@ button:disabled { opacity: .35; }
 .big { width: 100%; min-height: 60px; font-size: 19px; font-weight: 600; margin-top: 14px; }
 .primary { background: var(--acc); color: #141414; border: 0; }
 .ghost { width: 100%; background: none; margin-top: 10px; color: var(--mute); }
+.fold summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: '›'; color: var(--mute); font-size: 22px; margin-top: 18px; transition: transform .3s ease; }
+.fold[open] summary::after { transform: rotate(90deg); }
+.fold.anim[open] > :not(summary) { animation: drop-in .55s cubic-bezier(.2, .8, .2, 1) both; }
 .danger { color: var(--neg); }
 .icon { min-width: 48px; padding: 0; font-size: 22px; background: none; border: 0; }
 .icon.sm { min-width: 40px; min-height: 40px; font-size: 18px; }
