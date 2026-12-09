@@ -13,6 +13,7 @@ const $app = document.getElementById('app');
 
 let S = load();
 let view = 'home', pidx = 0, draft = null, editId = null, shown = null, allGames = false;
+let once = {}, lastBal = null, backPending = false; // once: Animations-Flags nur für den nächsten Render
 
 function load() {
   const raw = localStorage.getItem(KEY);
@@ -35,10 +36,28 @@ const col = i => cur()?.colors?.[i] || COLORS[i]; // Farben pro Abend, Standard 
 const dot = (i, c = col(i)) => `<i class="dot" style="background:${c}"></i>`;
 
 function render() {
+  const prev = shown;
   $app.innerHTML = ({ home, newEvening, entry, settings, history, player })[view]();
-  if (shown !== view) scrollTo(0, 0); // nur beim Screenwechsel nach oben
-  shown = view;
+  shown = view; once = {};
+  if (!prev || prev === view) return;
+  scrollTo(0, 0); // nur beim Screenwechsel nach oben
+  $app.classList.remove('fwd', 'back');
+  void $app.offsetWidth; // Animation neu starten
+  $app.classList.add(view === 'home' ? 'back' : 'fwd');
 }
+
+// Android-Zurück-Taste: Unterseiten liegen als History-Eintrag über der Übersicht.
+// window.history explizit, weil die View-Funktion history() den globalen Namen überdeckt.
+function syncHistory(before) {
+  if (before === view) return;
+  if (before === 'home') window.history.pushState({ sub: 1 }, '');
+  else if (view === 'home' && window.history.state?.sub) { backPending = true; window.history.back(); }
+}
+if (window.history.state?.sub) window.history.replaceState(null, ''); // nach Reload auf einer Unterseite: App startet auf der Übersicht
+addEventListener('popstate', () => {
+  if (backPending) { backPending = false; return; }
+  if (view !== 'home') { view = 'home'; render(); }
+});
 
 // ---------- Views ----------
 
@@ -57,12 +76,13 @@ function home() {
     <button class="big primary" data-act="newEvening">Neuen Abend starten</button></div>${navBtns()}`;
 
   const bal = L.balances(ev), n = ev.players.length, dealer = L.dealerOf(ev, ev.games.length);
+  setTimeout(() => (lastBal = { id: ev.id, bal })); // nach dem Zeichnen merken, damit nur echte Änderungen hüpfen
   const out = L.activePlayers(n, dealer).length < n ? ev.players.filter((_, i) => !L.activePlayers(n, dealer).includes(i)) : [];
   return `
     <section class="balances n${n}">
       ${ev.players.map((p, i) => `<div class="bal" style="--c:${col(i)}" data-act="player" data-v="${i}">
         <div class="name">${dot(i)}${esc(p)}${i === dealer ? ' <span class="badge">gibt</span>' : ''}</div>
-        <div class="amt ${cls(bal[i])}">${fmt(bal[i])}</div></div>`).join('')}
+        <div class="amt ${cls(bal[i])} ${lastBal?.id === ev.id && lastBal.bal[i] !== bal[i] ? 'bump' : ''}">${fmt(bal[i])}</div></div>`).join('')}
     </section>
     ${out.length ? `<p class="hint">Setzt aus: ${out.map(esc).join(', ')}</p>` : ''}
     <button class="big primary" data-act="newGame">＋ Spiel eintragen</button>
@@ -91,7 +111,8 @@ function describe(ev, g) {
 function gameList(ev) {
   return `<ul class="games">${ev.games.map((g, k) => {
     const d = L.settle(g, ev.players.length);
-    return `<li data-act="edit" data-v="${g.id}"><div class="gtitle"><span class="num">${k + 1}</span>${describe(ev, g)}</div>
+    const pos = ev.games.length - 1 - k, anim = g.id === once.fresh ? 'new' : once.reveal && pos >= 4 ? 'reveal' : '';
+    return `<li data-act="edit" data-v="${g.id}" class="${anim}" style="--i:${Math.max(0, pos - 4)}"><div class="gtitle"><span class="num">${k + 1}</span>${describe(ev, g)}</div>
       <div class="deltas">${d.map((v, i) => `<span class="${cls(v)}">${dot(i)}${v ? fmt(v) : '–'}</span>`).join('')}</div></li>`;
   }).reverse().slice(0, allGames ? undefined : 4).join('')}
     ${ev.games.length > 4 ? `<li class="more" data-act="toggleGames">${allGames ? 'Weniger anzeigen' : `＋ ${ev.games.length - 4} weitere Spiele anzeigen`}</li>` : ''}</ul>`;
@@ -227,7 +248,7 @@ const acts = {
     S.evenings.push(ev); S.current = ev.id; view = 'home';
   },
   newGame: () => startDraft(),
-  toggleGames: () => (allGames = !allGames),
+  toggleGames: () => { allGames = !allGames; once.reveal = allGames; },
   edit: v => startDraft(cur().games.find(g => g.id === v)),
   player(v) { pidx = +v; view = 'player'; },
   color(v) { const ev = cur(); (ev.colors ||= ev.players.map((_, i) => COLORS[i]))[pidx] = v; },
@@ -260,7 +281,7 @@ const acts = {
     const ev = cur();
     L.settle(draft, ev.players.length); // wirft, falls nicht nullsummig
     if (editId) ev.games[ev.games.findIndex(g => g.id === editId)] = draft;
-    else ev.games.push({ ...draft, id: uid() });
+    else ev.games.push({ ...draft, id: (once.fresh = uid()) });
     view = 'home';
   },
   delGame() {
@@ -284,8 +305,9 @@ const acts = {
 $app.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
   if (!t || t.disabled) return;
+  const before = view;
   acts[t.dataset.act](t.dataset.v, t);
-  save(); render();
+  save(); syncHistory(before); render();
 });
 
 // Name live übernehmen ohne Neuzeichnen, sonst geht der Fokus beim Tippen verloren.
