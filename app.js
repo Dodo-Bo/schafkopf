@@ -12,7 +12,7 @@ const PALETTE = [
 const $app = document.getElementById('app');
 
 let S = load();
-let view = 'home', pidx = 0, draft = null, editId = null, shown = null, allGames = false, opened = {}; // opened: aufgeklappte Bereiche der Übersicht
+let view = 'home', pidx = 0, draft = null, editId = null, shown = null;
 let once = {}, lastBal = null, backPending = false, entryStage = 0; // once: Animations-Flags nur für den nächsten Render
 
 function load() {
@@ -33,12 +33,11 @@ const unit = () => (S.euro ? '€' : 'Punkte');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cls = c => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
 const col = i => cur()?.colors?.[i] || COLORS[i]; // Farben pro Abend, Standard nach Platz
-const fold = (k, title, body) => `<details class="fold" data-k="${k}" ${opened[k] ? 'open' : ''}><summary><h2>${title}</h2></summary>${body}</details>`;
 const dot = (i, c = col(i)) => `<i class="dot" style="background:${c}"></i>`;
 
 function render() {
   const prev = shown;
-  $app.innerHTML = ({ home, newEvening, entry, settings, history, player })[view]();
+  $app.innerHTML = ({ home, newEvening, entry, settings, history, player, games: gamesView, verlauf: chartView, statistik: statsView })[view]();
   shown = view; once = {};
   // Neu eingeblendeten Schritt mittig in den Blick holen (nur wenn die Seite länger als der Bildschirm ist, scrollt das tatsächlich).
   if (prev === view) $app.querySelector('.appear')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -81,7 +80,7 @@ function home() {
   const bal = L.balances(ev), n = ev.players.length, dealer = L.dealerOf(ev, ev.games.length);
   setTimeout(() => (lastBal = { id: ev.id, bal })); // nach dem Zeichnen merken, damit nur echte Änderungen hüpfen
   const out = L.activePlayers(n, dealer).length < n ? ev.players.filter((_, i) => !L.activePlayers(n, dealer).includes(i)) : [];
-  return `
+  return `<div class="home">
     <section class="balances n${n}">
       ${ev.players.map((p, i) => `<div class="bal" style="--c:${col(i)}" data-act="player" data-v="${i}">
         <div class="name">${dot(i)}${esc(p)}${i === dealer ? ' <span class="badge">gibt</span>' : ''}</div>
@@ -90,11 +89,19 @@ function home() {
     ${out.length ? `<p class="hint">Setzt aus: ${out.map(esc).join(', ')}</p>` : ''}
     <button class="big primary" data-act="newGame">＋ Spiel eintragen</button>
     ${ev.games.length ? `
-      <h2>Spiele (${ev.games.length})</h2>${gameList(ev)}
-      ${fold('verlauf', 'Verlauf', chart(ev))}
-      ${fold('statistik', 'Statistik', stats(ev))}` : ''}
-    ${navBtns()}`;
+      <h2>Letzte Spiele</h2>${gameList(ev, 3)}
+      <div class="grid three even sub">
+        <button data-act="go" data-v="games">Alle Spiele</button>
+        <button data-act="go" data-v="verlauf">Verlauf</button>
+        <button data-act="go" data-v="statistik">Statistik</button></div>` : ''}
+    ${navBtns()}</div>`;
 }
+
+// Unterseiten der Übersicht, damit die Startseite ohne Scrollen auf einen Bildschirm passt.
+const subHeader = title => `<header><button class="icon" data-act="go" data-v="home" aria-label="Zurück">‹</button><h1>${title}</h1></header>`;
+const gamesView = () => `${subHeader(`Alle Spiele (${cur().games.length})`)}${gameList(cur())}`;
+const chartView = () => `${subHeader('Verlauf')}${chart(cur())}`;
+const statsView = () => `${subHeader('Statistik')}${stats(cur())}`;
 
 const navBtns = () => `<nav class="bottom">
   <button data-act="go" data-v="history">☰ Abende</button>
@@ -109,14 +116,14 @@ function describe(ev, g) {
   return `<b>${esc(g.name)}</b> · ${who} ${res}${x ? ` <small>(${x})</small>` : ''}`;
 }
 
-function gameList(ev) {
-  return `<ul class="games">${ev.games.map((g, k) => {
+// limit: nur die letzten n Spiele, einzeilig (Übersicht); ohne limit alle, gestaffelt eingeblendet.
+function gameList(ev, limit) {
+  return `<ul class="games ${limit ? 'compact' : ''}">${ev.games.map((g, k) => {
     const d = L.settle(g, ev.players.length);
-    const pos = ev.games.length - 1 - k, anim = g.id === once.fresh ? 'new' : once.reveal && pos >= 4 ? 'reveal' : '';
-    return `<li data-act="edit" data-v="${g.id}" class="${anim}" style="--i:${Math.max(0, pos - 4)}"><div class="gtitle"><span class="num">${k + 1}</span>${describe(ev, g)}</div>
+    const pos = ev.games.length - 1 - k, anim = g.id === once.fresh ? 'new' : limit ? '' : 'reveal';
+    return `<li data-act="edit" data-v="${g.id}" class="${anim}" style="--i:${Math.min(pos, 12)}"><div class="gtitle"><span class="num">${k + 1}</span>${describe(ev, g)}</div>
       <div class="deltas">${d.map((v, i) => `<span class="${cls(v)}">${dot(i)}${v ? fmt(v) : '–'}</span>`).join('')}</div></li>`;
-  }).reverse().slice(0, allGames ? undefined : 4).join('')}
-    ${ev.games.length > 4 ? `<li class="more" data-act="toggleGames">${allGames ? 'Weniger anzeigen' : `＋ ${ev.games.length - 4} weitere Spiele anzeigen`}</li>` : ''}</ul>`;
+  }).reverse().slice(0, limit).join('')}</ul>`;
 }
 
 function chart(ev) {
@@ -250,7 +257,6 @@ const acts = {
     S.evenings.push(ev); S.current = ev.id; view = 'home';
   },
   newGame: () => startDraft(),
-  toggleGames: () => { allGames = !allGames; once.reveal = allGames; },
   edit: v => startDraft(cur().games.find(g => g.id === v)),
   player(v) { pidx = +v; view = 'player'; },
   color(v) { const ev = cur(); (ev.colors ||= ev.players.map((_, i) => COLORS[i]))[pidx] = v; },
@@ -302,15 +308,6 @@ const acts = {
     if (S.current === v) S.current = null;
   },
 };
-
-// Auf-/Zuklappen merken, sonst klappt jedes Neuzeichnen alles wieder zu. 'toggle' blubbert nicht, daher Capture.
-// Animation nur bei echtem Umschalten: 'toggle' feuert auch, wenn ein bereits offenes <details> neu gezeichnet wird.
-$app.addEventListener('toggle', e => {
-  const d = e.target, k = d.dataset.k;
-  if (!k || !!opened[k] === d.open) return;
-  opened[k] = d.open;
-  d.classList.add('anim');
-}, true);
 
 $app.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');

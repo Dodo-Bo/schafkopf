@@ -12,12 +12,12 @@ body {
 }
 main {
   max-width: 560px; margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 40px);
+  padding: calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 12px);
 }
 header { display: flex; align-items: center; gap: 8px; min-height: 52px; }
 header h1 { flex: 1; font-size: 22px; margin: 0; }
 nav { display: flex; gap: 6px; }
-nav.bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 28px; }
+nav.bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 16px; }
 nav.bottom button { color: var(--mute); }
 h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); margin: 28px 0 10px; }
 h3 { font-size: 15px; color: var(--mute); margin: 20px 0 8px; font-weight: 600; }
@@ -36,22 +36,17 @@ button:disabled { opacity: .35; }
 .big { width: 100%; min-height: 60px; font-size: 19px; font-weight: 600; margin-top: 14px; }
 .primary { background: var(--acc); color: #141414; border: 0; }
 .ghost { width: 100%; background: none; margin-top: 10px; color: var(--mute); }
-.fold summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
-.fold summary::-webkit-details-marker { display: none; }
-.fold summary::after { content: '›'; color: var(--mute); font-size: 22px; margin-top: 18px; transition: transform .3s ease; }
-.fold[open] summary::after { transform: rotate(90deg); }
-.fold.anim[open] > :not(summary) { animation: drop-in .55s cubic-bezier(.2, .8, .2, 1) both; }
 .danger { color: var(--neg); }
 .icon { min-width: 48px; padding: 0; font-size: 22px; background: none; border: 0; }
 .icon.sm { min-width: 40px; min-height: 40px; font-size: 18px; }
 
 .balances { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .balances.n5 .bal:last-child { grid-column: span 2; }
-.bal { cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 26px 12px; }
+.bal { cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; }
 /* Grau mit dickem Rand in Spielerfarbe: hebt sich ab, ohne mit Punkt und rot/grünem Betrag zu kollidieren. */
 .bal { background: #262626; border: 3px solid var(--c); }
-.bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden; font-size: 23px; }
-.bal .amt { font-size: clamp(30px, 9vw, 40px); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 8px; }
+.bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden; font-size: 18px; }
+.bal .amt { font-size: clamp(24px, 7.5vw, 32px); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .badge { font-size: 11px; background: var(--line); color: var(--mute); border-radius: 6px; padding: 1px 6px; margin-left: 6px; font-weight: 500; }
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -75,7 +70,6 @@ button:disabled { opacity: .35; }
 ul { list-style: none; padding: 0; margin: 0; }
 .games li, .evenings li { background: var(--card); border-radius: var(--r); padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
 .evenings li { cursor: default; }
-.games li.more { text-align: center; color: var(--mute); font-size: 15px; padding: 14px 12px; }
 .evenings li.current { outline: 2px solid var(--acc); }
 .gtitle { font-size: 15px; }
 .num { display: inline-block; min-width: 24px; color: var(--mute); font-size: 13px; }
@@ -124,4 +118,21 @@ main.back { animation: in-left .55s cubic-bezier(.2, .8, .2, 1); }
 .bal .amt { transform-origin: left center; }
 @media (prefers-reduced-motion: reduce) {
   *, main { animation: none !important; transition: none !important; }
+}
+
+/* Übersicht passt auf einen Bildschirm: Spalte über die volle Höhe, Navigation klebt unten. */
+.home { display: flex; flex-direction: column; min-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.home h2 { margin: 20px 0 8px; }
+.games.compact li { margin-bottom: 6px; }
+.games.compact .gtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { margin-top: 2px; }
+.sub button { min-height: 44px; font-size: 15px; padding: 0 6px; white-space: nowrap; }
+/* Niedrige Bildschirme (z. B. iPhone SE): enger, damit die Übersicht trotzdem nicht scrollt. */
+@media (max-height: 680px) {
+  .home .bal { padding: 7px 10px; }
+  .home .big { min-height: 50px; margin-top: 10px; }
+  .home h2 { margin: 12px 0 6px; }
+  .home .games li { padding: 7px 10px; }
+  .home nav.bottom { padding-top: 8px; }
+  .home nav.bottom button, .sub button { min-height: 40px; }
 }
