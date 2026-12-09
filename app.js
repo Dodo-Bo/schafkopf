@@ -13,7 +13,7 @@ const $app = document.getElementById('app');
 
 let S = load();
 let view = 'home', pidx = 0, draft = null, editId = null, shown = null, allGames = false;
-let once = {}, lastBal = null, backPending = false; // once: Animations-Flags nur für den nächsten Render
+let once = {}, lastBal = null, backPending = false, entryStage = 0; // once: Animations-Flags nur für den nächsten Render
 
 function load() {
   const raw = localStorage.getItem(KEY);
@@ -39,6 +39,8 @@ function render() {
   const prev = shown;
   $app.innerHTML = ({ home, newEvening, entry, settings, history, player })[view]();
   shown = view; once = {};
+  // Neu eingeblendeten Schritt mittig in den Blick holen (nur wenn die Seite länger als der Bildschirm ist, scrollt das tatsächlich).
+  if (prev === view) $app.querySelector('.appear')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (!prev || prev === view) return;
   scrollTo(0, 0); // nur beim Screenwechsel nach oben
   $app.classList.remove('fwd', 'back');
@@ -153,31 +155,39 @@ function entry() {
   const ev = cur(), d = draft, n = ev.players.length;
   const g = d.type;
   const pick = (i, lbl) => `<button class="chip ${lbl ? 'on' : ''}" data-act="pick" data-v="${i}">${dot(i)}${esc(ev.players[i])}${lbl ? `<small>${lbl}</small>` : ''}</button>`;
-  const ready = g && d.a != null && (g !== 'team' || d.b != null) && (g === 'ramsch' || d.won != null);
+  const playersDone = g && d.a != null && (g !== 'team' || d.b != null);
+  const ready = playersDone && (g === 'ramsch' || d.won != null);
+  // Schritte erscheinen nacheinander: 1 Spieler, 2 Ergebnis, 3 Verdoppler/Schneider. Nur neu sichtbare Schritte animieren.
+  const stage = !g ? 0 : !playersDone ? 1 : ready ? 3 : 2;
+  const prevStage = shown === 'entry' ? entryStage : stage;
+  entryStage = stage;
+  const step = k => `class="step${k > prevStage ? ' appear' : ''}" style="--k:${Math.max(0, k - prevStage - 1)}"`;
   const who = g === 'team' ? 'Spieler & Partner' : g === 'ramsch' ? (d.won ? 'Durchmarsch von' : 'Verlierer (meiste Augen)') : 'Alleinspieler';
   const games = S.games.filter(x => x.active);
   if (editId && !games.some(x => x.id === d.gameId)) games.push({ id: d.gameId, name: d.name }); // gelöschte Spielart beim Bearbeiten
   return `<header><button class="icon" data-act="go" data-v="home" aria-label="Abbrechen">‹</button><h1>${editId ? 'Spiel bearbeiten' : 'Spiel eintragen'}</h1></header>
-    <div class="${g ? '' : 'start'}">
+    <div class="start">
     <div class="grid">${games.map(x => `<button class="chip ${d.gameId === x.id ? 'on' : ''}" data-act="game" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-    ${g ? `<h3>${who}</h3><div class="grid">${d.active.map(i => pick(i, i === d.a ? (g === 'team' ? 'Spieler' : g === 'ramsch' ? (d.won ? 'Durchmarsch' : 'Verlierer') : 'Allein') : i === d.b && g === 'team' ? 'Partner' : '')).join('')}</div>
-      ${n > 4 ? `<p class="hint">Setzt aus: ${ev.players.filter((_, i) => !d.active.includes(i)).map(esc).join(', ')}</p>` : ''}` : ''}
-    ${g === 'ramsch' ? `<h3>Ergebnis</h3><div class="grid two">
+    ${g ? `<div ${step(1)}><h3>${who}</h3><div class="grid">${d.active.map(i => pick(i, i === d.a ? (g === 'team' ? 'Spieler' : g === 'ramsch' ? (d.won ? 'Durchmarsch' : 'Verlierer') : 'Allein') : i === d.b && g === 'team' ? 'Partner' : '')).join('')}</div>
+      ${n > 4 ? `<p class="hint">Setzt aus: ${ev.players.filter((_, i) => !d.active.includes(i)).map(esc).join(', ')}</p>` : ''}</div>` : ''}
+    ${stage >= 2 ? `<div ${step(2)}>` : ''}
+    ${stage >= 2 && g === 'ramsch' ? `<h3>Ergebnis</h3><div class="grid two">
       <button class="chip ${!d.won ? 'on' : ''}" data-act="won" data-v="0">Normal</button>
       <button class="chip ${d.won ? 'on' : ''}" data-act="won" data-v="1">Durchmarsch</button></div>` : ''}
-    ${g && g !== 'ramsch' ? `<h3>Ergebnis</h3><div class="grid two">
+    ${stage >= 2 && g !== 'ramsch' ? `<h3>Ergebnis</h3><div class="grid two">
       <button class="chip win ${d.won === true ? 'on' : ''}" data-act="won" data-v="1">Gewonnen</button>
       <button class="chip lose ${d.won === false ? 'on' : ''}" data-act="won" data-v="0">Verloren</button></div>
       ${g === 'solo' ? `<button class="chip full ${d.tout ? 'on' : ''}" data-act="toggle" data-v="tout">Tout <small>×2</small></button>` : ''}` : ''}
-    ${g ? `<h3>Verdoppler</h3><div class="grid ${g === 'ramsch' ? '' : 'three'}">
+    ${stage >= 2 ? '</div>' : ''}
+    ${ready ? `<div ${step(3)}><h3>Verdoppler</h3><div class="grid ${g === 'ramsch' ? '' : 'three'}">
       ${stepper('klopfer', 'Klopfen', 'Klopfer')}
       ${g === 'ramsch' ? stepper('jungfrau', 'Jungfrau', 'Jungfrauen') : `
       <button class="chip ${d.kontra ? 'on' : ''}" data-act="toggle" data-v="kontra">Kontra</button>
       <button class="chip ${d.re ? 'on' : ''}" data-act="toggle" data-v="re" ${d.kontra ? '' : 'disabled'}>Re</button>`}</div>
       ${S.schneider.on && g !== 'ramsch' && d.gameId !== 'bettel' ? `<h3>Schneider</h3><div class="grid three even">
         ${[['0', 'Ohne', !d.schneider], ['1', 'Schneider', d.schneider && !d.schwarz], ['2', 'Schwarz', d.schwarz]]
-          .map(([v, l, on]) => `<button class="chip ${on ? 'on' : ''}" data-act="schneider" data-v="${v}">${l}</button>`).join('')}</div>` : ''}` : ''}
-    ${ready ? `<div class="preview">${L.settle(d, n).map((v, i) => `<div>${dot(i)}${esc(ev.players[i])}<b class="${cls(v)}">${v ? fmt(v) : '–'}</b></div>`).join('')}</div>` : ''}
+          .map(([v, l, on]) => `<button class="chip ${on ? 'on' : ''}" data-act="schneider" data-v="${v}">${l}</button>`).join('')}</div>` : ''}
+      <div class="preview">${L.settle(d, n).map((v, i) => `<div>${dot(i)}${esc(ev.players[i])}<b class="${cls(v)}">${v ? fmt(v) : '–'}</b></div>`).join('')}</div></div>` : ''}
     <button class="big primary" data-act="saveGame" ${ready ? '' : 'disabled'}>Speichern</button>
     ${editId ? '<button class="ghost danger" data-act="delGame">Spiel löschen</button>' : ''}</div>`;
 }

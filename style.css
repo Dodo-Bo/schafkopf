@@ -101,7 +101,7 @@ input.short { width: 90px; margin: 0 6px; }
 .swatch { aspect-ratio: 1; min-height: 0; padding: 0; border-radius: 50%; border: 3px solid transparent; }
 .swatch.on { border-color: var(--text); box-shadow: inset 0 0 0 3px var(--bg); }
 
-/* Spiel eintragen, noch keine Spielart gewählt: Buttons vertikal mittig, damit man nicht oben tippen muss.
+/* Spiel eintragen: Inhalt immer vertikal mittig, damit man nicht oben tippen muss; wächst nach oben und unten.
    100px = Kopfzeile 52 + Seitenabstände von main (8 oben, 40 unten). */
 .start { min-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; }
 
@@ -110,6 +110,7 @@ main.fwd { animation: in-right .55s cubic-bezier(.2, .8, .2, 1); }
 main.back { animation: in-left .55s cubic-bezier(.2, .8, .2, 1); }
 @keyframes in-right { from { opacity: 0; transform: translateX(28px); } }
 @keyframes in-left { from { opacity: 0; transform: translateX(-28px); } }
+.step.appear { animation: drop-in .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--k) * 150ms); }
 .games li.new { animation: drop-in .7s cubic-bezier(.2, .8, .2, 1) .2s both; }
 .games li.reveal { animation: drop-in .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 70ms); }
 @keyframes drop-in { from { opacity: 0; transform: translateY(-10px) scale(.98); } }
