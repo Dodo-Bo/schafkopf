@@ -39,7 +39,7 @@ function render() {
   const prev = shown;
   $app.innerHTML = ({ home, newEvening, entry, settings, history, player, games: gamesView, verlauf: chartView, statistik: statsView })[view]();
   shown = view; once = {};
-  fitAmounts(); fitGames();
+  fitAmounts();
   // Neu eingeblendeten Schritt mittig in den Blick holen (nur wenn die Seite länger als der Bildschirm ist, scrollt das tatsächlich).
   if (prev === view) $app.querySelector('.appear')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (!prev || prev === view) return;
@@ -49,18 +49,13 @@ function render() {
   $app.classList.add(view === 'home' ? 'back' : 'fwd');
 }
 
-// Übersicht: so viele letzte Spiele wie ohne Scrollen passen, mindestens 2, höchstens 5 (gerendert werden 5).
-function fitGames() {
-  const items = [...$app.querySelectorAll('.games.compact li')], page = document.documentElement;
-  while (items.length > 2 && page.scrollHeight > innerHeight) items.pop().remove();
-}
 // Große Beträge (z. B. −1.230 P) verkleinern, bis sie in die Kachel passen, statt abgeschnitten zu werden.
 function fitAmounts() {
   for (const el of $app.querySelectorAll('.bal .amt')) {
     for (let px = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth && px > 16; px -= 2) el.style.fontSize = px + 'px';
   }
 }
-addEventListener('resize', () => view === 'home' && render()); // Drehen/Fenstergröße: neu zählen
+addEventListener('resize', () => view === 'home' && render()); // Drehen/Fenstergröße: Beträge neu einpassen
 
 // Android-Zurück-Taste: Unterseiten liegen als History-Eintrag über der Übersicht.
 // window.history explizit, weil die View-Funktion history() den globalen Namen überdeckt.
@@ -103,7 +98,7 @@ function home() {
     ${out.length ? `<p class="hint">Setzt aus: ${out.map(esc).join(', ')}</p>` : ''}
     <button class="big primary" data-act="newGame">＋ Spiel eintragen</button>
     ${ev.games.length ? `
-      <h2>Letzte Spiele</h2>${gameList(ev, 5)}
+      <h2>Letzte Spiele</h2>${gameList(ev, 4)}
       <div class="grid three even sub">
         <button data-act="go" data-v="games">Alle Spiele</button>
         <button data-act="go" data-v="verlauf">Verlauf</button>
@@ -114,7 +109,12 @@ function home() {
 // Unterseiten der Übersicht, damit die Startseite ohne Scrollen auf einen Bildschirm passt.
 const subHeader = title => `<header><button class="icon" data-act="go" data-v="home" aria-label="Zurück">‹</button><h1>${title}</h1></header>`;
 const gamesView = () => `${subHeader(`Alle Spiele (${cur().games.length})`)}${gameList(cur())}`;
-const chartView = () => `${subHeader('Verlauf')}${chart(cur())}`;
+const chartView = () => {
+  const ev = cur(), bal = L.balances(ev);
+  // Legende: welche Linienfarbe zu wem gehört, mit aktuellem Stand.
+  return `${subHeader('Verlauf')}${chart(ev)}
+    <ul class="legend">${ev.players.map((p, i) => `<li><i class="line" style="background:${col(i)}"></i>${esc(p)}<b class="${cls(bal[i])}">${fmt(bal[i])}</b></li>`).join('')}</ul>`;
+};
 const statsView = () => `${subHeader('Statistik')}${stats(cur())}`;
 
 const navBtns = () => `<nav class="bottom">
@@ -141,14 +141,31 @@ function gameList(ev, limit) {
 }
 
 function chart(ev) {
-  const rows = L.timeline(ev), W = 340, H = 160, pad = 6;
-  const all = rows.flat(), max = Math.max(1, ...all), min = Math.min(-1, ...all);
-  const x = k => pad + (k / Math.max(1, rows.length - 1)) * (W - 2 * pad);
-  const y = v => pad + ((max - v) / (max - min)) * (H - 2 * pad);
+  const rows = L.timeline(ev), W = 340, H = 190, L0 = 56, R0 = 8, T0 = 8, B0 = 20; // Ränder für Achsenbeschriftung
+  const all = rows.flat(), step = niceStep(Math.max(1, ...all) - Math.min(-1, ...all));
+  const max = Math.ceil(Math.max(1, ...all) / step) * step, min = Math.floor(Math.min(-1, ...all) / step) * step;
+  const x = k => L0 + (k / Math.max(1, rows.length - 1)) * (W - L0 - R0);
+  const y = v => T0 + ((max - v) / (max - min)) * (H - T0 - B0);
+  const yTicks = [];
+  for (let v = min; v <= max; v += step) yTicks.push(v);
+  const every = Math.ceil((rows.length - 1) / 8) || 1; // höchstens ~8 Spielnummern unten
+  const xTicks = rows.map((_, k) => k).filter(k => k > 0 && (k % every === 0 || k === rows.length - 1));
   const lines = ev.players.map((_, i) =>
     `<polyline fill="none" stroke="${col(i)}" stroke-width="2.5" stroke-linejoin="round" points="${rows.map((r, k) => `${x(k).toFixed(1)},${y(r[i]).toFixed(1)}`).join(' ')}"/>`).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kontostand-Verlauf">
-    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#555" stroke-dasharray="4 4"/>${lines}</svg>`;
+    ${yTicks.map(v => `<line x1="${L0}" x2="${W - R0}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? '#2c2c2e' : '#666'}" ${v ? '' : 'stroke-dasharray="4 4"'}/>
+      <text x="${L0 - 6}" y="${y(v) + 3.5}" text-anchor="end">${axisLabel(v)}</text>`).join('')}
+    ${xTicks.map(k => `<text x="${x(k)}" y="${H - 5}" text-anchor="middle">${k}</text>`).join('')}
+    ${lines}</svg>`;
+}
+
+// Kurze Achsenbeschriftung ohne ",00": +50 €, −1.000 P.
+const axisLabel = v => !v ? '0' : (v > 0 ? '+' : '−') + (S.euro ? Math.abs(v) / 100 : Math.abs(v)).toLocaleString('de-DE') + (S.euro ? ' €' : ' P');
+
+// Achsenabstand 1/2/5 × 10^n, sodass etwa 4 Hilfslinien entstehen.
+function niceStep(range) {
+  const raw = range / 4, mag = 10 ** Math.floor(Math.log10(raw)), f = raw / mag;
+  return Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag); // Werte sind ganze Cent/Punkte
 }
 
 function stats(ev) {

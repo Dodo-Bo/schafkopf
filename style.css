@@ -82,6 +82,11 @@ ul { list-style: none; padding: 0; margin: 0; }
 .deltas { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .deltas span { display: flex; align-items: center; }
 .chart { width: 100%; height: auto; background: var(--card); border-radius: var(--r); }
+.chart text { fill: var(--mute); font-size: 10px; font-variant-numeric: tabular-nums; }
+.legend { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.legend li { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: var(--r); padding: 10px 12px; font-weight: 600; min-width: 0; }
+.legend .line { width: 18px; height: 4px; border-radius: 2px; flex: none; }
+.legend b { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stats { width: 100%; border-collapse: collapse; font-size: 14px; }
 .stats th, .stats td { padding: 6px 4px; text-align: center; border-bottom: 1px solid var(--line); }
 .stats td:first-child { text-align: left; white-space: nowrap; }
