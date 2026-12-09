@@ -90,8 +90,7 @@ function home() {
     ${ev.games.length ? `
       <h2>Spiele (${ev.games.length})</h2>${gameList(ev)}
       <h2>Verlauf</h2>${chart(ev)}
-      <h2>Statistik</h2>${stats(ev)}
-      <h2>Endabrechnung</h2>${settlement(ev, bal)}` : ''}
+      <h2>Statistik</h2>${stats(ev)}` : ''}
     ${navBtns()}`;
 }
 
@@ -140,13 +139,6 @@ function stats(ev) {
   return `<p class="hint">${Object.entries(byName).map(([k, v]) => `${esc(k)}: ${v}`).join(' · ')}</p>
     <table class="stats"><tr><th></th><th>Rufspiele<br><small>gew./gesp.</small></th><th>Soli<br><small>gew./gesp.</small></th><th>Ramsch<br><small>verloren</small></th></tr>
     ${ev.players.map((n, i) => `<tr><td>${dot(i)}${esc(n)}</td><td>${p[i].ruf.join('/')}</td><td>${p[i].solo.join('/')}</td><td>${p[i].ramsch}</td></tr>`).join('')}</table>`;
-}
-
-function settlement(ev, bal) {
-  const t = L.transfers(bal);
-  return t.length ? `<ul class="transfers">${t.map(({ from, to, amount }) =>
-    `<li>${dot(from)}${esc(ev.players[from])} <span class="arrow">→</span> ${dot(to)}${esc(ev.players[to])} <b>${fmt(amount, false)}</b></li>`).join('')}</ul>`
-    : '<p class="hint">Alle sind ausgeglichen.</p>';
 }
 
 function newEvening() {
