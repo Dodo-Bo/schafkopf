@@ -1,7 +1,9 @@
 :root {
   color-scheme: dark;
-  --bg: #121212; --card: #1e1e1e; --line: #2e2e2e; --text: #f0f0f0; --mute: #929292;
-  --acc: #e6e6e6; --pos: #3ecf6a; --neg: #ff5a5a; --r: 14px;
+  /* Mehr Kontrast: fast schwarzer Grund, klar abgesetzte Karten, hellere Nebenschrift.
+     Plus/Minus gedämpft (Mint/Koralle) statt Signalgrün/-rot. */
+  --bg: #0a0a0a; --card: #1c1c1e; --line: #3a3a3c; --text: #ffffff; --mute: #a8a8ad;
+  --acc: #ececec; --pos: #7ccf9e; --neg: #f08a84; --r: 14px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { overscroll-behavior-y: none; } /* kein versehentliches Pull-to-Refresh auf Android */
@@ -17,7 +19,7 @@ main {
 header { display: flex; align-items: center; gap: 8px; min-height: 52px; }
 header h1 { flex: 1; font-size: 22px; margin: 0; }
 nav { display: flex; gap: 6px; }
-nav.bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 16px; }
+nav.bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 10px; }
 nav.bottom button { color: var(--mute); }
 h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); margin: 28px 0 10px; }
 h3 { font-size: 15px; color: var(--mute); margin: 20px 0 8px; font-weight: 600; }
@@ -34,19 +36,23 @@ button { transition: transform .15s ease, background-color .2s ease, border-colo
 button:active:not(:disabled) { transform: scale(.96); }
 button:disabled { opacity: .35; }
 .big { width: 100%; min-height: 60px; font-size: 19px; font-weight: 600; margin-top: 14px; }
-.primary { background: var(--acc); color: #141414; border: 0; }
+.primary { background: #fff; color: #141414; border: 0; }
+.big.primary { border-radius: 30px; }
 .ghost { width: 100%; background: none; margin-top: 10px; color: var(--mute); }
 .danger { color: var(--neg); }
 .icon { min-width: 48px; padding: 0; font-size: 22px; background: none; border: 0; }
 .icon.sm { min-width: 40px; min-height: 40px; font-size: 18px; }
 
-.balances { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.balances { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } /* minmax: lange Beträge dürfen die Spalte nicht verbreitern */
 .balances.n5 .bal:last-child { grid-column: span 2; }
-.bal { cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; }
-/* Grau mit dickem Rand in Spielerfarbe: hebt sich ab, ohne mit Punkt und rot/grünem Betrag zu kollidieren. */
-.bal { background: #262626; border: 3px solid var(--c); }
-.bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden; font-size: 18px; }
-.bal .amt { font-size: clamp(24px, 7.5vw, 32px); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.bal { cursor: pointer; background: var(--card); border: 0; border-radius: var(--r); box-shadow: inset 0 5px 0 var(--c);
+  padding: clamp(14px, 2.6dvh, 24px) 14px clamp(10px, 1.8dvh, 18px); }
+/* Farbbalken oben statt Rahmen: Spielerfarbe erkennbar, ohne mit dem rot/grünen Betrag zu konkurrieren. */
+.bal .name { display: flex; align-items: center; font-weight: 600; white-space: nowrap; overflow: hidden;
+  font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); }
+.bal .name .dot { display: none; }
+.bal .amt { font-size: clamp(30px, min(11vw, 5.6dvh), 46px); /* wächst mit Breite und Höhe, Maß: iPhone 16 Pro */ letter-spacing: -.02em;
+  white-space: nowrap; overflow: hidden; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .badge { font-size: 11px; background: var(--line); color: var(--mute); border-radius: 6px; padding: 1px 6px; margin-left: 6px; font-weight: 500; }
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -122,13 +128,13 @@ main.back { animation: in-left .55s cubic-bezier(.2, .8, .2, 1); }
 
 /* Übersicht passt auf einen Bildschirm: Spalte über die volle Höhe, Navigation klebt unten. */
 .home { display: flex; flex-direction: column; min-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-.home h2 { margin: 20px 0 8px; }
-.games.compact li { margin-bottom: 6px; }
+.home h2 { margin: 16px 0 8px; }
+.games.compact li { margin-bottom: 6px; padding-block: clamp(7px, 1.1dvh, 10px); }
 .games.compact .gtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sub { margin-top: 2px; }
 .sub button { min-height: 44px; font-size: 15px; padding: 0 6px; white-space: nowrap; }
 /* Niedrige Bildschirme (z. B. iPhone SE): enger, damit die Übersicht trotzdem nicht scrollt. */
-@media (max-height: 680px) {
+@media (max-height: 700px) {
   .home .bal { padding: 7px 10px; }
   .home .big { min-height: 50px; margin-top: 10px; }
   .home h2 { margin: 12px 0 6px; }

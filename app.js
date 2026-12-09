@@ -39,6 +39,7 @@ function render() {
   const prev = shown;
   $app.innerHTML = ({ home, newEvening, entry, settings, history, player, games: gamesView, verlauf: chartView, statistik: statsView })[view]();
   shown = view; once = {};
+  fitAmounts(); fitGames();
   // Neu eingeblendeten Schritt mittig in den Blick holen (nur wenn die Seite länger als der Bildschirm ist, scrollt das tatsächlich).
   if (prev === view) $app.querySelector('.appear')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (!prev || prev === view) return;
@@ -47,6 +48,19 @@ function render() {
   void $app.offsetWidth; // Animation neu starten
   $app.classList.add(view === 'home' ? 'back' : 'fwd');
 }
+
+// Übersicht: so viele letzte Spiele wie ohne Scrollen passen, mindestens 2, höchstens 5 (gerendert werden 5).
+function fitGames() {
+  const items = [...$app.querySelectorAll('.games.compact li')], page = document.documentElement;
+  while (items.length > 2 && page.scrollHeight > innerHeight) items.pop().remove();
+}
+// Große Beträge (z. B. −1.230 P) verkleinern, bis sie in die Kachel passen, statt abgeschnitten zu werden.
+function fitAmounts() {
+  for (const el of $app.querySelectorAll('.bal .amt')) {
+    for (let px = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth && px > 16; px -= 2) el.style.fontSize = px + 'px';
+  }
+}
+addEventListener('resize', () => view === 'home' && render()); // Drehen/Fenstergröße: neu zählen
 
 // Android-Zurück-Taste: Unterseiten liegen als History-Eintrag über der Übersicht.
 // window.history explizit, weil die View-Funktion history() den globalen Namen überdeckt.
@@ -89,7 +103,7 @@ function home() {
     ${out.length ? `<p class="hint">Setzt aus: ${out.map(esc).join(', ')}</p>` : ''}
     <button class="big primary" data-act="newGame">＋ Spiel eintragen</button>
     ${ev.games.length ? `
-      <h2>Letzte Spiele</h2>${gameList(ev, 3)}
+      <h2>Letzte Spiele</h2>${gameList(ev, 5)}
       <div class="grid three even sub">
         <button data-act="go" data-v="games">Alle Spiele</button>
         <button data-act="go" data-v="verlauf">Verlauf</button>
